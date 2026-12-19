@@ -1,4 +1,5 @@
 
+
 name: VATT-GPC Android Build
 
 on:
@@ -22,6 +23,11 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Check Android SDK
+        run: |
+          sdkmanager --version
+          adb version
 
       - name: Build APK
         run: chmod +x gradlew && ./gradlew assembleDebug
