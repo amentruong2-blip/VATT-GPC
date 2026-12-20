@@ -5,11 +5,11 @@
     <application
         android:allowBackup="true"
         android:label="VATT-GPC"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.vatt.gpc.MainActivity"
             android:exported="true">
 
             <intent-filter>
@@ -20,4 +20,5 @@
         </activity>
 
     </application>
+
 </manifest>
