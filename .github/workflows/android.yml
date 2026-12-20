@@ -1,4 +1,3 @@
-
 name: VATT-GPC Android Build
 
 on:
@@ -40,9 +39,24 @@ jobs:
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml'); print('Manifest XML is valid')"
 
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        shell: bash
+        run: |
+          set +e
+          gradle assembleDebug --stacktrace --info 2>&1 | tee build.log
+          RESULT=${PIPESTATUS[0]}
+
+          echo ""
+          echo "========== BUILD ERROR SUMMARY =========="
+
+          grep -n -E "What went wrong|e: |error:|FAILED|Exception|Unresolved reference|Compilation error" build.log | tail -n 80 || true
+
+          echo ""
+          echo "========== END BUILD SUMMARY =========="
+
+          exit "$RESULT"
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: VATT-GPC-debug
