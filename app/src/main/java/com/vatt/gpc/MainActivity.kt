@@ -1,3 +1,4 @@
+
 package com.vatt.gpc
 
 import android.content.Context
@@ -24,6 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
+import java.io.File
 import java.util.Locale
 
 private val BackgroundColor = Color(0xFF101522)
@@ -67,11 +74,7 @@ private fun readVideoInfo(
         var size = 0L
 
         context.contentResolver.query(
-            uri,
-            null,
-            null,
-            null,
-            null
+            uri, null, null, null, null
         )?.use { cursor ->
             val nameIndex = cursor.getColumnIndex(
                 OpenableColumns.DISPLAY_NAME
@@ -82,10 +85,8 @@ private fun readVideoInfo(
 
             if (cursor.moveToFirst()) {
                 if (nameIndex >= 0) {
-                    name = cursor.getString(nameIndex)
-                        ?: name
+                    name = cursor.getString(nameIndex) ?: name
                 }
-
                 if (sizeIndex >= 0) {
                     size = cursor.getLong(sizeIndex)
                 }
@@ -95,26 +96,17 @@ private fun readVideoInfo(
         val gcd = if (width > 0 && height > 0) {
             var a = width
             var b = height
-
             while (b != 0) {
                 val temp = b
                 b = a % b
                 a = temp
             }
-
             a
-        } else {
-            1
-        }
+        } else 1
 
         val ratio = if (width > 0 && height > 0) {
             "${width / gcd}:${height / gcd}"
-        } else {
-            "Không xác định"
-        }
-
-        val fullHD = width >= 1080 &&
-            height >= 1080
+        } else "Không xác định"
 
         VideoInfo(
             name = name,
@@ -123,7 +115,7 @@ private fun readVideoInfo(
             width = width,
             height = height,
             aspectRatio = ratio,
-            isFullHD = fullHD
+            isFullHD = width >= 1080 && height >= 1080
         )
     } catch (e: Exception) {
         null
@@ -142,16 +134,13 @@ private fun formatDuration(durationMs: Long): String {
         String.format(
             Locale.getDefault(),
             "%02d:%02d:%02d",
-            hours,
-            minutes,
-            seconds
+            hours, minutes, seconds
         )
     } else {
         String.format(
             Locale.getDefault(),
             "%02d:%02d",
-            minutes,
-            seconds
+            minutes, seconds
         )
     }
 }
@@ -162,24 +151,15 @@ private fun formatSize(size: Long): String {
     val mb = size / (1024.0 * 1024.0)
 
     return if (mb >= 1024) {
-        String.format(
-            Locale.getDefault(),
-            "%.2f GB",
-            mb / 1024
-        )
+        String.format(Locale.getDefault(), "%.2f GB", mb / 1024)
     } else {
-        String.format(
-            Locale.getDefault(),
-            "%.2f MB",
-            mb
-        )
+        String.format(Locale.getDefault(), "%.2f MB", mb)
     }
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             MaterialTheme {
                 VattGpcApp()
@@ -213,14 +193,14 @@ private fun VattGpcApp() {
                 .padding(20.dp)
         ) {
             Text(
-                text = "VATT-GPC",
+                "VATT-GPC",
                 color = AccentColor,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "AI VIDEO AUTO STUDIO",
+                "AI VIDEO AUTO STUDIO",
                 color = SubTextColor,
                 fontSize = 12.sp
             )
@@ -228,9 +208,9 @@ private fun VattGpcApp() {
             Spacer(modifier = Modifier.height(28.dp))
 
             if (currentScreen == AppScreen.HOME) {
-                HomeScreen(
-                    onOpen = { currentScreen = it }
-                )
+                HomeScreen {
+                    currentScreen = it
+                }
             } else {
                 DetailScreen(
                     screen = currentScreen,
@@ -244,60 +224,42 @@ private fun VattGpcApp() {
 }
 
 @Composable
-private fun HomeScreen(
-    onOpen: (AppScreen) -> Unit
-) {
+private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
     Text(
-        text = "Xin chào!",
+        "Xin chào!",
         color = MainTextColor,
         fontSize = 26.sp,
         fontWeight = FontWeight.Bold
     )
 
     Text(
-        text = "Chào mừng đến với VATT-GPC",
+        "Chào mừng đến với VATT-GPC",
         color = SubTextColor,
         fontSize = 14.sp
     )
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    HomeCard(
-        "🎬",
-        "Tạo video tự động",
-        "Trung tâm tự động dựng video"
-    ) {
+    HomeCard("🎬", "Tạo video tự động", "Trung tâm tự động dựng video") {
         onOpen(AppScreen.AUTO_VIDEO)
     }
 
-    HomeCard(
-        "🧠",
-        "AI Studio",
-        "Trung tâm điều phối các bộ não AI"
-    ) {
+    HomeCard("🧠", "AI Studio", "Trung tâm điều phối các bộ não AI") {
         onOpen(AppScreen.AI_STUDIO)
     }
 
-    HomeCard(
-        "🎨",
-        "Template Studio",
-        "Quản lý và lựa chọn mẫu video"
-    ) {
+    HomeCard("🎨", "Template Studio", "Quản lý và lựa chọn mẫu video") {
         onOpen(AppScreen.TEMPLATE_STUDIO)
     }
 
-    HomeCard(
-        "📁",
-        "Dự án của tôi",
-        "Quản lý các dự án video"
-    ) {
+    HomeCard("📁", "Dự án của tôi", "Quản lý các dự án video") {
         onOpen(AppScreen.MY_PROJECTS)
     }
 
     Spacer(modifier = Modifier.height(20.dp))
 
     Text(
-        text = "VATT-GPC • Version 1.0.0",
+        "VATT-GPC • Version 1.0.0",
         color = SubTextColor,
         fontSize = 11.sp
     )
@@ -345,11 +307,7 @@ private fun HomeCard(
                 )
             }
 
-            Text(
-                "›",
-                color = AccentColor,
-                fontSize = 30.sp
-            )
+            Text("›", color = AccentColor, fontSize = 30.sp)
         }
     }
 }
@@ -371,6 +329,30 @@ private fun DetailScreen(
         }
     }
 
+    val durationSeconds = (
+        (videoInfo?.duration ?: 0L) / 1000f
+    ).coerceAtLeast(0f)
+
+    var trimStart by remember(selectedVideo) {
+        mutableStateOf(0f)
+    }
+
+    var trimEnd by remember(selectedVideo) {
+        mutableStateOf(durationSeconds)
+    }
+
+    var exportStatus by remember(selectedVideo) {
+        mutableStateOf("")
+    }
+
+    var isExporting by remember {
+        mutableStateOf(false)
+    }
+
+    var exportedPath by remember {
+        mutableStateOf("")
+    }
+
     val videoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -389,10 +371,10 @@ private fun DetailScreen(
 
     val description = when (screen) {
         AppScreen.AUTO_VIDEO ->
-            "Chọn video nguồn để bắt đầu quy trình biên tập."
+            "Chọn video nguồn để bắt đầu biên tập."
 
         AppScreen.AI_STUDIO ->
-            "Trung tâm quản lý và kết nối 8 bộ não AI."
+            "Trung tâm quản lý 8 bộ não AI."
 
         AppScreen.TEMPLATE_STUDIO ->
             "Quản lý thư viện template video."
@@ -425,9 +407,7 @@ private fun DetailScreen(
             containerColor = CardColor
         )
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 description,
                 color = MainTextColor,
@@ -437,7 +417,6 @@ private fun DetailScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             if (screen == AppScreen.AUTO_VIDEO) {
-
                 Button(
                     onClick = {
                         videoPicker.launch("video/*")
@@ -456,7 +435,6 @@ private fun DetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (selectedVideo != null) {
-
                     Text(
                         "✓ Đã chọn video",
                         color = AccentColor,
@@ -481,18 +459,15 @@ private fun DetailScreen(
                         },
                         update = { videoView ->
                             val newUri = selectedVideo
-
                             if (newUri != null &&
                                 videoView.tag != newUri.toString()
                             ) {
                                 videoView.stopPlayback()
                                 videoView.setVideoURI(newUri)
-
                                 videoView.setOnPreparedListener { player ->
                                     player.isLooping = true
                                     videoView.start()
                                 }
-
                                 videoView.tag = newUri.toString()
                             }
                         }
@@ -525,11 +500,9 @@ private fun DetailScreen(
                             videoInfo.aspectRatio
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
-
                         Text(
                             if (videoInfo.isFullHD) {
-                                "✓ Đạt mức độ phân giải Full HD 1080"
+                                "✓ Đạt mức Full HD 1080"
                             } else {
                                 "⚠ Video thấp hơn Full HD 1080"
                             },
@@ -542,13 +515,226 @@ private fun DetailScreen(
                             fontSize = 13.sp
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        HorizontalDivider(
+                            color = Color(0xFF39465A)
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
 
                         Text(
-                            "Phân tích cơ bản hoàn tất. Video đã sẵn sàng cho bước xử lý tiếp theo.",
+                            "✂️ AUTO CUT – CẮT VIDEO",
+                            color = AccentColor,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            "Chọn đoạn video muốn giữ lại:",
                             color = SubTextColor,
                             fontSize = 13.sp
                         )
+
+                        if (durationSeconds > 1f) {
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                "Điểm bắt đầu: ${formatDuration((trimStart * 1000).toLong())}",
+                                color = MainTextColor,
+                                fontWeight = FontWeight.Medium
+                            )
+
+                            Slider(
+                                value = trimStart.coerceIn(
+                                    0f,
+                                    (durationSeconds - 1f).coerceAtLeast(0f)
+                                ),
+                                onValueChange = {
+                                    trimStart = it
+                                    if (trimEnd <= it) {
+                                        trimEnd = (it + 1f).coerceAtMost(
+                                            durationSeconds
+                                        )
+                                    }
+                                },
+                                valueRange = 0f..(durationSeconds - 1f)
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                "Điểm kết thúc: ${formatDuration((trimEnd * 1000).toLong())}",
+                                color = MainTextColor,
+                                fontWeight = FontWeight.Medium
+                            )
+
+                            Slider(
+                                value = trimEnd.coerceIn(
+                                    (trimStart + 1f).coerceAtMost(
+                                        durationSeconds
+                                    ),
+                                    durationSeconds
+                                ),
+                                onValueChange = {
+                                    trimEnd = it.coerceAtLeast(
+                                        trimStart + 1f
+                                    )
+                                },
+                                valueRange = (trimStart + 1f)..durationSeconds
+                            )
+
+                            Text(
+                                "Độ dài đoạn giữ lại: ${
+                                    formatDuration(
+                                        ((trimEnd - trimStart) * 1000).toLong()
+                                    )
+                                }",
+                                color = AccentColor,
+                                fontSize = 13.sp
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Button(
+                                onClick = {
+                                    if (isExporting) return@Button
+
+                                    val startMs =
+                                        (trimStart * 1000).toLong()
+                                    val endMs =
+                                        (trimEnd * 1000).toLong()
+
+                                    if (endMs <= startMs) {
+                                        exportStatus =
+                                            "Khoảng cắt không hợp lệ."
+                                        return@Button
+                                    }
+
+                                    val outputDir = File(
+                                        context.getExternalFilesDir(null),
+                                        "VATT-GPC/exports"
+                                    )
+
+                                    if (!outputDir.exists()) {
+                                        outputDir.mkdirs()
+                                    }
+
+                                    val outputFile = File(
+                                        outputDir,
+                                        "VATT_CUT_${System.currentTimeMillis()}.mp4"
+                                    )
+
+                                    isExporting = true
+                                    exportStatus = "Đang xử lý và xuất video..."
+                                    exportedPath = ""
+
+                                    try {
+                                        val clipping =
+                                            MediaItem.ClippingConfiguration.Builder()
+                                                .setStartPositionMs(startMs)
+                                                .setEndPositionMs(endMs)
+                                                .build()
+
+                                        val mediaItem =
+                                            MediaItem.Builder()
+                                                .setUri(selectedVideo!!)
+                                                .setClippingConfiguration(clipping)
+                                                .build()
+
+                                        val listener =
+                                            object : Transformer.Listener {
+                                                override fun onCompleted(
+                                                    composition: Composition,
+                                                    exportResult: ExportResult
+                                                ) {
+                                                    isExporting = false
+                                                    exportedPath =
+                                                        outputFile.absolutePath
+                                                    exportStatus =
+                                                        "✓ Xuất video thành công!"
+                                                }
+
+                                                override fun onError(
+                                                    composition: Composition,
+                                                    exportResult: ExportResult,
+                                                    exportException: ExportException
+                                                ) {
+                                                    isExporting = false
+                                                    exportStatus =
+                                                        "Lỗi xuất video: ${exportException.message}"
+                                                }
+                                            }
+
+                                        val transformer =
+                                            Transformer.Builder(context)
+                                                .addListener(listener)
+                                                .build()
+
+                                        transformer.start(
+                                            mediaItem,
+                                            outputFile.absolutePath
+                                        )
+                                    } catch (e: Exception) {
+                                        isExporting = false
+                                        exportStatus =
+                                            "Không thể xuất video: ${e.message}"
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !isExporting,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AccentColor,
+                                    disabledContainerColor = Color.DarkGray
+                                )
+                            ) {
+                                Text(
+                                    if (isExporting) {
+                                        "ĐANG XUẤT VIDEO..."
+                                    } else {
+                                        "✂️ CẮT VÀ XUẤT MP4"
+                                    },
+                                    color = BackgroundColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            if (exportStatus.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                Text(
+                                    exportStatus,
+                                    color = if (
+                                        exportStatus.startsWith("✓")
+                                    ) AccentColor else Color(0xFFFFC266),
+                                    fontSize = 13.sp
+                                )
+                            }
+
+                            if (exportedPath.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    "File đã lưu tại:",
+                                    color = SubTextColor,
+                                    fontSize = 12.sp
+                                )
+
+                                Text(
+                                    exportedPath,
+                                    color = MainTextColor,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        } else {
+                            Text(
+                                "Video quá ngắn hoặc không đọc được thời lượng để cắt.",
+                                color = Color(0xFFFFC266),
+                                fontSize = 13.sp
+                            )
+                        }
                     } else {
                         Text(
                             "Không đọc được thông tin video này.",
@@ -556,7 +742,6 @@ private fun DetailScreen(
                             fontSize = 13.sp
                         )
                     }
-
                 } else {
                     Text(
                         "Chưa có video được chọn.",
@@ -564,7 +749,6 @@ private fun DetailScreen(
                         fontSize = 13.sp
                     )
                 }
-
             } else {
                 Text(
                     "Trạng thái: Đang phát triển",
@@ -586,10 +770,7 @@ private fun DetailScreen(
 }
 
 @Composable
-private fun InfoRow(
-    label: String,
-    value: String
-) {
+private fun InfoRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
