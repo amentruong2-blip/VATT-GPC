@@ -3,6 +3,7 @@ package com.vatt.gpc
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Bundle
 import android.provider.OpenableColumns
 import android.widget.VideoView
 import androidx.activity.ComponentActivity
