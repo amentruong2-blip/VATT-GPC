@@ -1,13 +1,12 @@
-
 package com.vatt.gpc
 
 import android.net.Uri
 import android.os.Bundle
+import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
@@ -114,23 +114,35 @@ private fun HomeScreen(
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    HomeCard("🎬", "Tạo video tự động",
-        "Trung tâm tự động dựng video") {
+    HomeCard(
+        "🎬",
+        "Tạo video tự động",
+        "Trung tâm tự động dựng video"
+    ) {
         onOpen(AppScreen.AUTO_VIDEO)
     }
 
-    HomeCard("🧠", "AI Studio",
-        "Trung tâm điều phối các bộ não AI") {
+    HomeCard(
+        "🧠",
+        "AI Studio",
+        "Trung tâm điều phối các bộ não AI"
+    ) {
         onOpen(AppScreen.AI_STUDIO)
     }
 
-    HomeCard("🎨", "Template Studio",
-        "Quản lý và lựa chọn mẫu video") {
+    HomeCard(
+        "🎨",
+        "Template Studio",
+        "Quản lý và lựa chọn mẫu video"
+    ) {
         onOpen(AppScreen.TEMPLATE_STUDIO)
     }
 
-    HomeCard("📁", "Dự án của tôi",
-        "Quản lý các dự án video") {
+    HomeCard(
+        "📁",
+        "Dự án của tôi",
+        "Quản lý các dự án video"
+    ) {
         onOpen(AppScreen.MY_PROJECTS)
     }
 
@@ -288,27 +300,65 @@ private fun DetailScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (selectedVideo != null) {
+
                     Text(
                         "✓ Đã chọn video thành công",
                         color = AccentColor,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        selectedVideo.toString(),
-                        color = SubTextColor,
-                        fontSize = 11.sp
+                        "XEM TRƯỚC VIDEO",
+                        color = MainTextColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp),
+                        factory = { context ->
+                            VideoView(context).apply {
+                                setVideoURI(selectedVideo)
+                                setOnPreparedListener { player ->
+                                    player.isLooping = true
+                                    start()
+                                }
+                                tag = selectedVideo.toString()
+                            }
+                        },
+                        update = { videoView ->
+                            val newUri = selectedVideo
+
+                            if (newUri != null &&
+                                videoView.tag != newUri.toString()
+                            ) {
+                                videoView.stopPlayback()
+                                videoView.setVideoURI(newUri)
+
+                                videoView.setOnPreparedListener { player ->
+                                    player.isLooping = true
+                                    videoView.start()
+                                }
+
+                                videoView.tag = newUri.toString()
+                            }
+                        }
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        "Video đã sẵn sàng cho bước xử lý tiếp theo.",
-                        color = MainTextColor,
+                        "Video đã sẵn sàng cho bước phân tích và tự động dựng.",
+                        color = SubTextColor,
                         fontSize = 13.sp
                     )
+
                 } else {
                     Text(
                         "Chưa có video được chọn.",
@@ -316,6 +366,7 @@ private fun DetailScreen(
                         fontSize = 13.sp
                     )
                 }
+
             } else {
                 Text(
                     "Trạng thái: Đang phát triển",
