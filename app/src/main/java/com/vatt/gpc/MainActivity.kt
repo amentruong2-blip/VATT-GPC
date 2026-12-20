@@ -1,8 +1,12 @@
+
 package com.vatt.gpc
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,7 +25,7 @@ import androidx.compose.ui.unit.sp
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
 private val AccentColor = Color(0xFF35C9A5)
-private val MainTextColor = Color(0xFFFFFFFF)
+private val MainTextColor = Color.White
 private val SubTextColor = Color(0xFFB8C2D1)
 
 class MainActivity : ComponentActivity() {
@@ -77,9 +81,7 @@ private fun VattGpcApp() {
 
             if (currentScreen == AppScreen.HOME) {
                 HomeScreen(
-                    onOpen = { screen ->
-                        currentScreen = screen
-                    }
+                    onOpen = { currentScreen = it }
                 )
             } else {
                 DetailScreen(
@@ -112,33 +114,25 @@ private fun HomeScreen(
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    HomeCard(
-        icon = "🎬",
-        title = "Tạo video tự động",
-        description = "Trung tâm tự động dựng video",
-        onClick = { onOpen(AppScreen.AUTO_VIDEO) }
-    )
+    HomeCard("🎬", "Tạo video tự động",
+        "Trung tâm tự động dựng video") {
+        onOpen(AppScreen.AUTO_VIDEO)
+    }
 
-    HomeCard(
-        icon = "🧠",
-        title = "AI Studio",
-        description = "Trung tâm điều phối các bộ não AI",
-        onClick = { onOpen(AppScreen.AI_STUDIO) }
-    )
+    HomeCard("🧠", "AI Studio",
+        "Trung tâm điều phối các bộ não AI") {
+        onOpen(AppScreen.AI_STUDIO)
+    }
 
-    HomeCard(
-        icon = "🎨",
-        title = "Template Studio",
-        description = "Quản lý và lựa chọn mẫu video",
-        onClick = { onOpen(AppScreen.TEMPLATE_STUDIO) }
-    )
+    HomeCard("🎨", "Template Studio",
+        "Quản lý và lựa chọn mẫu video") {
+        onOpen(AppScreen.TEMPLATE_STUDIO)
+    }
 
-    HomeCard(
-        icon = "📁",
-        title = "Dự án của tôi",
-        description = "Quản lý các dự án video",
-        onClick = { onOpen(AppScreen.MY_PROJECTS) }
-    )
+    HomeCard("📁", "Dự án của tôi",
+        "Quản lý các dự án video") {
+        onOpen(AppScreen.MY_PROJECTS)
+    }
 
     Spacer(modifier = Modifier.height(20.dp))
 
@@ -170,18 +164,13 @@ private fun HomeCard(
             modifier = Modifier.padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = icon,
-                fontSize = 30.sp
-            )
+            Text(icon, fontSize = 30.sp)
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
+                    title,
                     color = MainTextColor,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
@@ -190,14 +179,14 @@ private fun HomeCard(
                 Spacer(modifier = Modifier.height(5.dp))
 
                 Text(
-                    text = description,
+                    description,
                     color = SubTextColor,
                     fontSize = 12.sp
                 )
             }
 
             Text(
-                text = "›",
+                "›",
                 color = AccentColor,
                 fontSize = 30.sp
             )
@@ -210,6 +199,18 @@ private fun DetailScreen(
     screen: AppScreen,
     onBack: () -> Unit
 ) {
+    var selectedVideo by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    val videoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            selectedVideo = uri
+        }
+    }
+
     val title = when (screen) {
         AppScreen.AUTO_VIDEO -> "🎬 Tạo video tự động"
         AppScreen.AI_STUDIO -> "🧠 AI Studio"
@@ -220,32 +221,28 @@ private fun DetailScreen(
 
     val description = when (screen) {
         AppScreen.AUTO_VIDEO ->
-            "Khu vực xây dựng quy trình tự động phân tích, dựng và xuất video."
+            "Chọn video nguồn để bắt đầu quy trình biên tập."
 
         AppScreen.AI_STUDIO ->
-            "Trung tâm quản lý và kết nối 8 bộ não AI của VATT-GPC."
+            "Trung tâm quản lý và kết nối 8 bộ não AI."
 
         AppScreen.TEMPLATE_STUDIO ->
-            "Khu vực quản lý thư viện template và cấu hình dựng video."
+            "Quản lý thư viện template video."
 
         AppScreen.MY_PROJECTS ->
-            "Nơi quản lý các dự án video của Ngài."
+            "Quản lý các dự án video của Ngài."
 
         else -> ""
     }
 
     TextButton(onClick = onBack) {
-        Text(
-            text = "← Quay lại",
-            color = AccentColor,
-            fontSize = 15.sp
-        )
+        Text("← Quay lại", color = AccentColor)
     }
 
     Spacer(modifier = Modifier.height(12.dp))
 
     Text(
-        text = title,
+        title,
         color = MainTextColor,
         fontSize = 23.sp,
         fontWeight = FontWeight.Bold
@@ -264,27 +261,77 @@ private fun DetailScreen(
             modifier = Modifier.padding(20.dp)
         ) {
             Text(
-                text = description,
+                description,
                 color = MainTextColor,
                 fontSize = 15.sp
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = "Trạng thái: Đang phát triển",
-                color = AccentColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
+            if (screen == AppScreen.AUTO_VIDEO) {
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        videoPicker.launch("video/*")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentColor
+                    )
+                ) {
+                    Text(
+                        "📂 Chọn video từ điện thoại",
+                        color = BackgroundColor
+                    )
+                }
 
-            Text(
-                text = "Chức năng của khu vực này sẽ được triển khai ở các bước tiếp theo.",
-                color = SubTextColor,
-                fontSize = 13.sp
-            )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (selectedVideo != null) {
+                    Text(
+                        "✓ Đã chọn video thành công",
+                        color = AccentColor,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        selectedVideo.toString(),
+                        color = SubTextColor,
+                        fontSize = 11.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        "Video đã sẵn sàng cho bước xử lý tiếp theo.",
+                        color = MainTextColor,
+                        fontSize = 13.sp
+                    )
+                } else {
+                    Text(
+                        "Chưa có video được chọn.",
+                        color = SubTextColor,
+                        fontSize = 13.sp
+                    )
+                }
+            } else {
+                Text(
+                    "Trạng thái: Đang phát triển",
+                    color = AccentColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    "Chức năng sẽ được triển khai trong các bước tiếp theo.",
+                    color = SubTextColor,
+                    fontSize = 13.sp
+                )
+            }
         }
     }
 }
