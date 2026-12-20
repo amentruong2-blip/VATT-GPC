@@ -1,7 +1,9 @@
 package com.vatt.gpc
 
+import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Bundle
+import android.provider.OpenableColumns
 import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,12 +23,157 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import java.util.Locale
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
 private val AccentColor = Color(0xFF35C9A5)
 private val MainTextColor = Color.White
 private val SubTextColor = Color(0xFFB8C2D1)
+
+data class VideoInfo(
+    val name: String,
+    val size: Long,
+    val duration: Long,
+    val width: Int,
+    val height: Int,
+    val aspectRatio: String,
+    val isFullHD: Boolean
+)
+
+private fun readVideoInfo(
+    context: Context,
+    uri: Uri
+): VideoInfo? {
+    val retriever = MediaMetadataRetriever()
+
+    return try {
+        retriever.setDataSource(context, uri)
+
+        val duration = retriever.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_DURATION
+        )?.toLongOrNull() ?: 0L
+
+        val width = retriever.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+        )?.toIntOrNull() ?: 0
+
+        val height = retriever.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+        )?.toIntOrNull() ?: 0
+
+        var name = "Video không tên"
+        var size = 0L
+
+        context.contentResolver.query(
+            uri,
+            null,
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(
+                OpenableColumns.DISPLAY_NAME
+            )
+            val sizeIndex = cursor.getColumnIndex(
+                OpenableColumns.SIZE
+            )
+
+            if (cursor.moveToFirst()) {
+                if (nameIndex >= 0) {
+                    name = cursor.getString(nameIndex)
+                        ?: name
+                }
+
+                if (sizeIndex >= 0) {
+                    size = cursor.getLong(sizeIndex)
+                }
+            }
+        }
+
+        val gcd = if (width > 0 && height > 0) {
+            var a = width
+            var b = height
+
+            while (b != 0) {
+                val temp = b
+                b = a % b
+                a = temp
+            }
+
+            a
+        } else {
+            1
+        }
+
+        val ratio = if (width > 0 && height > 0) {
+            "${width / gcd}:${height / gcd}"
+        } else {
+            "Không xác định"
+        }
+
+        val fullHD = width >= 1080 &&
+            height >= 1080
+
+        VideoInfo(
+            name = name,
+            size = size,
+            duration = duration,
+            width = width,
+            height = height,
+            aspectRatio = ratio,
+            isFullHD = fullHD
+        )
+    } catch (e: Exception) {
+        null
+    } finally {
+        retriever.release()
+    }
+}
+
+private fun formatDuration(durationMs: Long): String {
+    val totalSeconds = durationMs / 1000
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+
+    return if (hours > 0) {
+        String.format(
+            Locale.getDefault(),
+            "%02d:%02d:%02d",
+            hours,
+            minutes,
+            seconds
+        )
+    } else {
+        String.format(
+            Locale.getDefault(),
+            "%02d:%02d",
+            minutes,
+            seconds
+        )
+    }
+}
+
+private fun formatSize(size: Long): String {
+    if (size <= 0L) return "Không xác định"
+
+    val mb = size / (1024.0 * 1024.0)
+
+    return if (mb >= 1024) {
+        String.format(
+            Locale.getDefault(),
+            "%.2f GB",
+            mb / 1024
+        )
+    } else {
+        String.format(
+            Locale.getDefault(),
+            "%.2f MB",
+            mb
+        )
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -215,6 +362,14 @@ private fun DetailScreen(
         mutableStateOf<Uri?>(null)
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val videoInfo = remember(selectedVideo) {
+        selectedVideo?.let {
+            readVideoInfo(context, it)
+        }
+    }
+
     val videoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -302,28 +457,19 @@ private fun DetailScreen(
                 if (selectedVideo != null) {
 
                     Text(
-                        "✓ Đã chọn video thành công",
+                        "✓ Đã chọn video",
                         color = AccentColor,
                         fontWeight = FontWeight.Bold
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Text(
-                        "XEM TRƯỚC VIDEO",
-                        color = MainTextColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     AndroidView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(220.dp),
-                        factory = { context ->
-                            VideoView(context).apply {
+                        factory = { ctx ->
+                            VideoView(ctx).apply {
                                 setVideoURI(selectedVideo)
                                 setOnPreparedListener { player ->
                                     player.isLooping = true
@@ -351,13 +497,64 @@ private fun DetailScreen(
                         }
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     Text(
-                        "Video đã sẵn sàng cho bước phân tích và tự động dựng.",
-                        color = SubTextColor,
-                        fontSize = 13.sp
+                        "PHÂN TÍCH VIDEO",
+                        color = MainTextColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (videoInfo != null) {
+                        InfoRow("Tên video", videoInfo.name)
+                        InfoRow("Dung lượng", formatSize(videoInfo.size))
+                        InfoRow(
+                            "Thời lượng",
+                            formatDuration(videoInfo.duration)
+                        )
+                        InfoRow(
+                            "Độ phân giải",
+                            "${videoInfo.width} × ${videoInfo.height}"
+                        )
+                        InfoRow(
+                            "Tỷ lệ khung hình",
+                            videoInfo.aspectRatio
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            if (videoInfo.isFullHD) {
+                                "✓ Đạt mức độ phân giải Full HD 1080"
+                            } else {
+                                "⚠ Video thấp hơn Full HD 1080"
+                            },
+                            color = if (videoInfo.isFullHD) {
+                                AccentColor
+                            } else {
+                                Color(0xFFFFC266)
+                            },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            "Phân tích cơ bản hoàn tất. Video đã sẵn sàng cho bước xử lý tiếp theo.",
+                            color = SubTextColor,
+                            fontSize = 13.sp
+                        )
+                    } else {
+                        Text(
+                            "Không đọc được thông tin video này.",
+                            color = Color(0xFFFF8A80),
+                            fontSize = 13.sp
+                        )
+                    }
 
                 } else {
                     Text(
@@ -385,4 +582,37 @@ private fun DetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun InfoRow(
+    label: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            label,
+            color = SubTextColor,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f)
+        )
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            value,
+            color = MainTextColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1.4f)
+        )
+    }
+
+    HorizontalDivider(color = Color(0xFF39465A))
 }
