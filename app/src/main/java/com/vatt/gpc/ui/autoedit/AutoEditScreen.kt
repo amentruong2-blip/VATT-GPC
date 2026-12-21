@@ -69,7 +69,7 @@ fun AutoEditScreen(
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }
     var isRunning by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
-    var status by remember { mutableStateOf("Chọn video để AI phân tích và dựng tự động.") }; var onlineAiSuggestionText by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Chọn video để AI phân tích và dựng tự động.") }; var onlineAiSuggestionText by remember { mutableStateOf("") }; var qualityText by remember { mutableStateOf("") }
     var resultPath by remember { mutableStateOf("") }
     var galleryUri by remember { mutableStateOf<Uri?>(null) }
     var galleryPath by remember { mutableStateOf("") }
@@ -360,7 +360,7 @@ fun AutoEditScreen(
                                     status = "Xuất xong nhưng chưa lưu được vào thư viện: " + (error.message ?: error.javaClass.simpleName)
                                 }
                             }.start()
-                        onlineAiSuggestionText = result.onlineAiSuggestions?.let { s -> listOf(s.summary, if (s.suggestedTitle.isNotBlank()) "Tiêu đề AI: " + s.suggestedTitle else "", if (s.subtitleCorrections.isNotEmpty()) "Sửa phụ đề AI: " + s.subtitleCorrections.size else "", if (s.cutPointsMs.isNotEmpty()) "Điểm cắt AI (ms): " + s.cutPointsMs.joinToString() else "").filter { it.isNotBlank() }.joinToString(" | ") } ?: ""; status = "Hoàn tất: ${result.editPlan.clips.size} clip, " +
+                        qualityText = result.exportQualityReport?.let { q -> (if (q.passed) "Quality: OK " else "Quality: CHECK " + q.issues.joinToString() + " ") + q.width + "x" + q.height + " " + q.durationMs + "ms " + q.fileSizeBytes + " bytes" } ?: ""; onlineAiSuggestionText = result.onlineAiSuggestions?.let { s -> listOf(s.summary, if (s.suggestedTitle.isNotBlank()) "Tiêu đề AI: " + s.suggestedTitle else "", if (s.subtitleCorrections.isNotEmpty()) "Sửa phụ đề AI: " + s.subtitleCorrections.size else "", if (s.cutPointsMs.isNotEmpty()) "Điểm cắt AI (ms): " + s.cutPointsMs.joinToString() else "").filter { it.isNotBlank() }.joinToString(" | ") } ?: ""; status = "Hoàn tất: ${result.editPlan.clips.size} clip, " +
                             "${result.editPlan.estimatedDurationMs / 1000}s, " +
                             "${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (savedCompleted) " Đã lưu dự án hoàn tất." else " Lưu dự án thất bại, file xuất vẫn giữ nguyên."
                     },
@@ -394,7 +394,7 @@ fun AutoEditScreen(
             ) { Text("Hủy") }
         }
 
-        Text(status); if (onlineAiSuggestionText.isNotBlank()) { Text(onlineAiSuggestionText) }
+        Text(status); if (onlineAiSuggestionText.isNotBlank()) { Text(onlineAiSuggestionText) }; if (qualityText.isNotBlank()) { Text(qualityText) }
         if (resultPath.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
             Text("File xuất:")
