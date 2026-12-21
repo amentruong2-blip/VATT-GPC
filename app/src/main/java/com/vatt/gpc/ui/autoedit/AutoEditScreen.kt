@@ -64,6 +64,7 @@ fun AutoEditScreen(
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
     var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
     var backgroundMusicVolume by remember { mutableFloatStateOf(0.35f) }
+    var titleDurationSeconds by remember { mutableFloatStateOf(3f) }
     var title by remember { mutableStateOf("Video Auto Edit") }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }
     var isRunning by remember { mutableStateOf(false) }
@@ -280,6 +281,10 @@ fun AutoEditScreen(
             ) { Text(if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ Ngang 16:9" else "Ngang 16:9") }
         }
 
+        if (videoTitle.isNotBlank()) {
+            Text("Thời lượng tiêu đề: " + titleDurationSeconds.toInt() + " giây")
+            Slider(value = titleDurationSeconds, onValueChange = { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
+        }
         OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
         if (backgroundMusicUri != null) {
             Text("Nhạc nền: " + backgroundMusicUri.toString())
@@ -318,6 +323,7 @@ fun AutoEditScreen(
                     outputFile = outputFile,
                         backgroundMusicUri = backgroundMusicUri,
                         backgroundMusicVolume = backgroundMusicVolume,
+                        titleDurationMs = (titleDurationSeconds * 1_000f).toLong(),
                     onProgress = { message, percent ->
                         status = message
                         progress = percent.coerceIn(0, 100)
