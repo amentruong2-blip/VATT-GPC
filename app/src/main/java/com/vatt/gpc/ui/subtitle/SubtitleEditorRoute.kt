@@ -88,8 +88,8 @@ fun SubtitleEditorRoute(
             state = state,
             onStateChange = onStateChange,
             modifier = Modifier.weight(1f),
-            onImportClick = { importLauncher.launch(arrayOf("application/x-subrip", "text/plain", "*/*")) },
-            onExportClick = { exportLauncher.launch(state.sourceName ?: "phu-de.srt") }
+            onImportRequested = { importLauncher.launch(arrayOf("application/x-subrip", "text/plain", "*/*")) },
+            onExportRequested = { exportLauncher.launch(state.sourceName ?: "phu-de.srt") }
         )
     }
 }
