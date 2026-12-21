@@ -34,6 +34,7 @@ import java.io.File
 import java.util.Locale
 import com.vatt.gpc.model.SubtitleEditorState
 import com.vatt.gpc.ui.subtitle.SubtitleEditorRoute
+import com.vatt.gpc.ui.autoedit.AutoEditScreen
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
@@ -179,7 +180,8 @@ private enum class AppScreen {
     AI_STUDIO,
     TEMPLATE_STUDIO,
     MY_PROJECTS,
-    SUBTITLE_EDITOR
+    SUBTITLE_EDITOR,
+    AUTO_EDIT
 }
 
 @Composable
@@ -200,6 +202,12 @@ private fun VattGpcApp() {
             SubtitleEditorRoute(
                 state = subtitleState,
                 onStateChange = { subtitleState = it },
+                onBack = { currentScreen = AppScreen.HOME },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (currentScreen == AppScreen.AUTO_EDIT) {
+            AutoEditScreen(
+                subtitles = subtitleState.segments,
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
             )
@@ -297,6 +305,13 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         "Thêm, sửa, xóa và kiểm tra phụ đề SRT"
     ) {
         onOpen(AppScreen.SUBTITLE_EDITOR)
+    }
+    HomeCard(
+        "🤖",
+        "AI Auto Edit",
+        "Phân tích âm thanh, cắt khoảng lặng và xuất 1080p"
+    ) {
+        onOpen(AppScreen.AUTO_EDIT)
     }
 }
 
