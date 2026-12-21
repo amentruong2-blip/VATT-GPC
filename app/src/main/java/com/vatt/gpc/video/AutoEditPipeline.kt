@@ -26,7 +26,7 @@ import com.vatt.gpc.ai.render.RenderRequest
 import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.EditPlan
 import com.vatt.gpc.model.SubtitleSegment
-import java.io.File;import android.graphics.BitmapFactory;import android.util.Base64;import com.vatt.gpc.ai.online.OnlineAiClient;import com.vatt.gpc.ai.vision.FrameSample;import com.vatt.gpc.ai.vision.VisionAnalysisReport;import com.vatt.gpc.ai.vision.VisionAnalysisRequest;import com.vatt.gpc.ai.vision.VisionBrain;import kotlinx.coroutines.runBlocking
+import java.io.File;import android.graphics.BitmapFactory;import android.util.Base64;import com.vatt.gpc.ai.online.OnlineAiClient;import com.vatt.gpc.ai.online.OnlineAiEditSuggestions;import com.vatt.gpc.ai.vision.FrameSample;import com.vatt.gpc.ai.vision.VisionAnalysisReport;import com.vatt.gpc.ai.vision.VisionAnalysisRequest;import com.vatt.gpc.ai.vision.VisionBrain;import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 
 data class AutoEditResult(
@@ -35,7 +35,7 @@ data class AutoEditResult(
     val audioReport: AudioAnalysisReport,
     val qualityReport: QualityCheckReport,
     val outputFile: File,
-    val visionFrames: List<VideoFrameSample> = emptyList(), val visionReport: VisionAnalysisReport? = null, val onlineAiSummary: String? = null
+    val visionFrames: List<VideoFrameSample> = emptyList(), val visionReport: VisionAnalysisReport? = null, val onlineAiSummary: String? = null, val onlineAiSuggestions: OnlineAiEditSuggestions = OnlineAiEditSuggestions()
 )
 
 class AutoEditPipeline(private val context: Context) {
@@ -79,7 +79,7 @@ class AutoEditPipeline(private val context: Context) {
                 } else {
                     emptyList()
                 }
-                val visionReport: VisionAnalysisReport? = if (visionFrames.isNotEmpty()) { try { val samples = visionFrames.mapNotNull { f -> try { val bytes = Base64.decode(f.jpegBase64, Base64.DEFAULT); val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size); if (bmp == null) null else { val hist = DoubleArray(16); var sum = 0.0; var n = 0; var yy = 0; while (yy < bmp.height) { var xx = 0; while (xx < bmp.width) { val p = bmp.getPixel(xx, yy); val lum = (0.299 * android.graphics.Color.red(p) + 0.587 * android.graphics.Color.green(p) + 0.114 * android.graphics.Color.blue(p)) / 255.0; hist[(lum * 15).toInt().coerceIn(0, 15)] += 1.0; sum += lum; n++; xx += 8 }; yy += 8 }; bmp.recycle(); if (n == 0) null else FrameSample(timeMs = f.timestampMs, luminanceHistogram = hist.map { it / n }, averageBrightness = sum / n) } } catch (_: Throwable) { null } }; if (samples.isEmpty()) null else when (val vr = VisionBrain().execute(VisionAnalysisRequest(frames = samples))) { is AiResult.Success -> vr.output; else -> null } } catch (_: Throwable) { null } } else null; val onlineAiSummary: String? = if (enableOnlineAi && visionFrames.isNotEmpty()) { try { postProgress(onProgress, "Online AI: phân tích frame", 13); runBlocking { OnlineAiClient(context).analyzeFrames("Mô tả ngắn nội dung video, gợi ý tiêu đề và điểm cắt cảnh.", visionFrames) }.getOrElse { postProgress(onProgress, "Online AI lỗi; tiếp tục xuất", 13); null } } catch (_: Throwable) { postProgress(onProgress, "Online AI lỗi; tiếp tục xuất", 13); null } } else null; postProgress(onProgress, "Tách và phân tích âm thanh", 15)
+                val visionReport: VisionAnalysisReport? = if (visionFrames.isNotEmpty()) { try { val samples = visionFrames.mapNotNull { f -> try { val bytes = Base64.decode(f.jpegBase64, Base64.DEFAULT); val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size); if (bmp == null) null else { val hist = DoubleArray(16); var sum = 0.0; var n = 0; var yy = 0; while (yy < bmp.height) { var xx = 0; while (xx < bmp.width) { val p = bmp.getPixel(xx, yy); val lum = (0.299 * android.graphics.Color.red(p) + 0.587 * android.graphics.Color.green(p) + 0.114 * android.graphics.Color.blue(p)) / 255.0; hist[(lum * 15).toInt().coerceIn(0, 15)] += 1.0; sum += lum; n++; xx += 8 }; yy += 8 }; bmp.recycle(); if (n == 0) null else FrameSample(timeMs = f.timestampMs, luminanceHistogram = hist.map { it / n }, averageBrightness = sum / n) } } catch (_: Throwable) { null } }; if (samples.isEmpty()) null else when (val vr = VisionBrain().execute(VisionAnalysisRequest(frames = samples))) { is AiResult.Success -> vr.output; else -> null } } catch (_: Throwable) { null } } else null; val onlineAiSummary: String? = if (enableOnlineAi && visionFrames.isNotEmpty()) { try { postProgress(onProgress, "Online AI: phân tích frame", 13); runBlocking { OnlineAiClient(context).analyzeFrames("Trả về JSON duy nhất: {"summary":"...","suggestedTitle":"...","subtitleCorrections":[{"startMs":0,"endMs":0,"text":"..."}],"cutPointsMs":[0]}. Mô tả ngắn nội dung video, gợi ý tiêu đề, sửa phụ đề và điểm cắt cảnh.", visionFrames) }.getOrElse { postProgress(onProgress, "Online AI lỗi; tiếp tục xuất", 13); null } } catch (_: Throwable) { postProgress(onProgress, "Online AI lỗi; tiếp tục xuất", 13); null } } else null; val onlineAiSuggestions = OnlineAiEditSuggestions.parse(onlineAiSummary); postProgress(onProgress, "Tách và phân tích âm thanh", 15)
                 val pcm = AudioPcmExtractor(context).extractMono16k(sourceUri)
                 val audioResult = AudioBrain().execute(
                     AudioAnalysisRequest(
@@ -180,7 +180,7 @@ class AutoEditPipeline(private val context: Context) {
                         outputFile = outputFile,
                         backgroundMusicUri = backgroundMusicUri,
                         backgroundMusicVolume = if (appliedTemplate.id == "default") backgroundMusicVolume else appliedTemplate.sanitized().backgroundMusicVolume,
-                        titleText = title,
+                        titleText = if ((title.isBlank() || title == "Video Auto Edit") && onlineAiSuggestions.suggestedTitle.isNotBlank()) onlineAiSuggestions.suggestedTitle else title,
                         titleDurationMs = if (appliedTemplate.id == "default") titleDurationMs else appliedTemplate.sanitized().titleDurationMs, appliedTemplate = appliedTemplate,
                         onProgress = { percent -> onProgress("Đang xuất video 1080p", 60 + (percent * 40 / 100)) },
                         onCompleted = { file ->
@@ -192,7 +192,7 @@ class AutoEditPipeline(private val context: Context) {
                                     audioReport = audioReport,
                                     qualityReport = qualityReport,
                                     outputFile = file,
-                                    visionFrames = visionFrames, visionReport = visionReport, onlineAiSummary = onlineAiSummary
+                                    visionFrames = visionFrames, visionReport = visionReport, onlineAiSummary = onlineAiSummary, onlineAiSuggestions = onlineAiSuggestions
                                 )
                             )
                         },
