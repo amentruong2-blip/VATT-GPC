@@ -58,6 +58,7 @@ class AutoEditPipeline(private val context: Context) {
         outputFile: File,
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = 0.35f,
+        titleDurationMs: Long = 3_000L,
         onProgress: (String, Int) -> Unit = { _, _ -> },
         onCompleted: (AutoEditResult) -> Unit,
         onError: (String) -> Unit
@@ -167,6 +168,8 @@ class AutoEditPipeline(private val context: Context) {
                         outputFile = outputFile,
                         backgroundMusicUri = backgroundMusicUri,
                         backgroundMusicVolume = backgroundMusicVolume,
+                        titleText = title,
+                        titleDurationMs = titleDurationMs,
                         onProgress = { percent -> onProgress("Đang xuất video 1080p", 60 + (percent * 40 / 100)) },
                         onCompleted = { file ->
                             onProgress("Auto Edit hoàn tất", 100)
