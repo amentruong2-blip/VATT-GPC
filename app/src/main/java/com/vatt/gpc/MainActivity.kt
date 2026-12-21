@@ -36,7 +36,7 @@ import java.util.Locale
 import com.vatt.gpc.model.SubtitleEditorState
 import com.vatt.gpc.ui.subtitle.SubtitleEditorRoute
 import com.vatt.gpc.ui.autoedit.AutoEditScreen
-import com.vatt.gpc.ui.settings.OnlineAiSettingsScreen
+import com.vatt.gpc.ui.settings.OnlineAiSettingsScreen;import com.vatt.gpc.diagnostics.AppLogStore;import com.vatt.gpc.ui.diagnostics.DiagnosticsScreen
 import com.vatt.gpc.ui.components.VattHomeCard
 import com.vatt.gpc.ui.theme.VattGpcTheme
 import com.vatt.gpc.ui.ai.AiStudioScreen
@@ -177,7 +177,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); AppLogStore.init(this); AppLogStore.installCrashHandler(); AppLogStore.log("APP", "MainActivity created")
 
         setContent {
             VattGpcTheme {
@@ -197,7 +197,7 @@ private enum class AppScreen {
     MY_PROJECTS,
     SUBTITLE_EDITOR,
     AUTO_EDIT,
-    ONLINE_AI,
+    ONLINE_AI, DIAGNOSTICS,
     LANGUAGE
 }
 
@@ -369,7 +369,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
             "Online AI (BYOK)",
             "Cài đặt API key, model và đồng ý gửi dữ liệu"
         ) {
-            onOpen(AppScreen.ONLINE_AI)
+            onOpen(AppScreen.ONLINE_AI) }; VattHomeCard("🩺", "Chẩn đoán", "Xem log lỗi và crash") { onOpen(AppScreen.DIAGNOSTICS)
         }
         VattHomeCard(
             "🌐",
