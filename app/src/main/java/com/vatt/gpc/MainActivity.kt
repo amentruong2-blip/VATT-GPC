@@ -223,7 +223,7 @@ private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
                 modifier = Modifier.fillMaxSize()
             )
         } else if (currentScreen == AppScreen.AUTO_EDIT) {
-            AutoEditScreen(
+            AutoEditScreen(appliedTemplate = appliedTemplate,
                 subtitles = subtitleState.segments,
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
