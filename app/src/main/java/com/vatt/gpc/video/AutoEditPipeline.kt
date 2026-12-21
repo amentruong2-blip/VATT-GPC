@@ -23,7 +23,7 @@ import com.vatt.gpc.ai.quality.QualityCheckRequest
 import com.vatt.gpc.ai.render.RenderBrain
 import com.vatt.gpc.ai.render.RenderPlan
 import com.vatt.gpc.ai.render.RenderRequest
-import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate
+import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate;import com.vatt.gpc.model.ClipMotion
 import com.vatt.gpc.model.EditPlan
 import com.vatt.gpc.model.SubtitleSegment
 import java.io.File;import android.graphics.BitmapFactory;import android.util.Base64;import com.vatt.gpc.ai.online.OnlineAiClient;import com.vatt.gpc.ai.online.OnlineAiEditSuggestions;import com.vatt.gpc.ai.vision.FrameSample;import com.vatt.gpc.ai.vision.VisionAnalysisReport;import com.vatt.gpc.ai.vision.VisionAnalysisRequest;import com.vatt.gpc.ai.vision.VisionBrain;import kotlinx.coroutines.runBlocking
@@ -60,7 +60,7 @@ class AutoEditPipeline(private val context: Context) {
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = 0.35f,
         titleDurationMs: Long = 3_000L,
-        enableVisionAnalysis: Boolean = false, enableOnlineAi: Boolean = false, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT, asrLanguage: AsrLanguage = AsrLanguage.VIETNAMESE,
+        enableVisionAnalysis: Boolean = false, enableOnlineAi: Boolean = false, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT, asrLanguage: AsrLanguage = AsrLanguage.VIETNAMESE, enableMotion: Boolean = true,
         visionFrameCount: Int = VideoFrameSampler.DEFAULT_MAX_FRAMES,
         onProgress: (String, Int) -> Unit = { _, _ -> },
         onCompleted: (AutoEditResult) -> Unit,
