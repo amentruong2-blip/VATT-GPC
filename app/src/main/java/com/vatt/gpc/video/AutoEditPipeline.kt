@@ -23,7 +23,7 @@ import com.vatt.gpc.ai.quality.QualityCheckRequest
 import com.vatt.gpc.ai.render.RenderBrain
 import com.vatt.gpc.ai.render.RenderPlan
 import com.vatt.gpc.ai.render.RenderRequest
-import com.vatt.gpc.model.EditAspectRatio
+import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.EditPlan
 import com.vatt.gpc.model.SubtitleSegment
 import java.io.File;import android.graphics.BitmapFactory;import android.util.Base64;import com.vatt.gpc.ai.online.OnlineAiClient;import com.vatt.gpc.ai.vision.FrameSample;import com.vatt.gpc.ai.vision.VisionAnalysisReport;import com.vatt.gpc.ai.vision.VisionAnalysisRequest;import com.vatt.gpc.ai.vision.VisionBrain;import kotlinx.coroutines.runBlocking
@@ -60,7 +60,7 @@ class AutoEditPipeline(private val context: Context) {
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = 0.35f,
         titleDurationMs: Long = 3_000L,
-        enableVisionAnalysis: Boolean = false, enableOnlineAi: Boolean = false,
+        enableVisionAnalysis: Boolean = false, enableOnlineAi: Boolean = false, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
         visionFrameCount: Int = VideoFrameSampler.DEFAULT_MAX_FRAMES,
         onProgress: (String, Int) -> Unit = { _, _ -> },
         onCompleted: (AutoEditResult) -> Unit,
@@ -179,9 +179,9 @@ class AutoEditPipeline(private val context: Context) {
                         renderPlan = renderPlan,
                         outputFile = outputFile,
                         backgroundMusicUri = backgroundMusicUri,
-                        backgroundMusicVolume = backgroundMusicVolume,
+                        backgroundMusicVolume = if (appliedTemplate.id == "default") backgroundMusicVolume else appliedTemplate.sanitized().backgroundMusicVolume,
                         titleText = title,
-                        titleDurationMs = titleDurationMs,
+                        titleDurationMs = if (appliedTemplate.id == "default") titleDurationMs else appliedTemplate.sanitized().titleDurationMs,
                         onProgress = { percent -> onProgress("Đang xuất video 1080p", 60 + (percent * 40 / 100)) },
                         onCompleted = { file ->
                             onProgress("Auto Edit hoàn tất", 100)
