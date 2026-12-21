@@ -14,6 +14,10 @@ import kotlin.math.roundToLong
  * Model được tải riêng vào bộ nhớ trong của ứng dụng; engine này chỉ đọc
  * các file model từ thư mục được truyền vào [initialize]. Việc suy luận
  * phải chạy ngoài main thread.
+ *
+ * Để tránh crash native khi xuất video, engine chỉ dùng một thread, mỗi
+ * đoạn nhận dạng được nạp vào stream đúng một lần và mọi lỗi Kotlin/Java
+ * đều được trả về dưới dạng [Result.failure] thay vì ném ra ngoài.
  */
 class SherpaOfflineAsrEngine : SherpaAsrEngine {
 
@@ -23,7 +27,7 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
         get() = recognizer != null
 
     @Synchronized
-    override fun initialize(modelDirectory: String): Result<Unit> = runCatching {
+    override fun initialize(modelDirectory: String): Result<Unit> = try {
         close()
 
         val directory = File(modelDirectory)
@@ -54,7 +58,7 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
                     joiner = modelFile("joiner-epoch-12-avg-8.int8.onnx")
                 ),
                 tokens = modelFile("tokens.txt"),
-                numThreads = 2,
+                numThreads = 1,
                 debug = false,
                 provider = "cpu"
             ),
@@ -65,84 +69,99 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
             assetManager = null,
             config = config
         )
+        Result.success(Unit)
+    } catch (error: Throwable) {
+        close()
+        Result.failure(error)
     }
 
     @Synchronized
     override fun transcribe(
         pcm16: ShortArray,
         sampleRate: Int
-    ): Result<AsrTranscriptionResult> = runCatching {
+    ): Result<AsrTranscriptionResult> = try {
         val activeRecognizer = recognizer
             ?: throw IllegalStateException("ASR chưa được khởi tạo.")
         require(sampleRate == VietnameseAsrModel.descriptor.sampleRate) {
             "ASR yêu cầu PCM mono ${VietnameseAsrModel.descriptor.sampleRate} Hz, nhận được $sampleRate Hz."
         }
+
         if (pcm16.isEmpty()) {
-            return@runCatching AsrTranscriptionResult(
-                segments = emptyList(),
-                language = VietnameseAsrModel.descriptor.languageTag,
-                sampleRate = sampleRate
+            Result.success(
+                AsrTranscriptionResult(
+                    segments = emptyList(),
+                    language = VietnameseAsrModel.descriptor.languageTag,
+                    sampleRate = sampleRate
+                )
             )
-        }
-
-        val durationMs = pcm16.size * 1000L / sampleRate
-        val stream = activeRecognizer.createStream()
-        try {
-            var offset = 0
-            while (offset < pcm16.size) {
-                val end = minOf(offset + CHUNK_SAMPLES, pcm16.size)
-                val chunk = FloatArray(end - offset) { index ->
-                    pcm16[offset + index] / 32768f
-                }
-                stream.acceptWaveform(chunk, sampleRate)
-                offset = end
+        } else {
+            val durationMs = pcm16.size * 1000L / sampleRate
+            // Tạo đúng một FloatArray cho toàn bộ đoạn nhận và nạp đúng một
+            // lần; không gọi acceptWaveform theo từng chunk nhỏ.
+            val samples = FloatArray(pcm16.size) { index ->
+                pcm16[index] / 32768f
             }
-
-            activeRecognizer.decode(stream)
-            val result = activeRecognizer.getResult(stream)
-            val text = result.text.trim()
-            val segments = if (text.isEmpty()) {
-                emptyList()
-            } else {
-                val timestamps = result.timestamps
-                val startMs = if (timestamps.isNotEmpty()) {
-                    (timestamps.first() * 1000f).roundToLong()
-                        .coerceIn(0L, durationMs)
+            val stream = activeRecognizer.createStream()
+            try {
+                stream.acceptWaveform(samples, sampleRate)
+                activeRecognizer.decode(stream)
+                val result = activeRecognizer.getResult(stream)
+                val text = result.text.trim()
+                val segments = if (text.isEmpty()) {
+                    emptyList()
                 } else {
-                    0L
+                    val timestamps = result.timestamps
+                    val startMs = if (timestamps.isNotEmpty()) {
+                        (timestamps.first() * 1000f).roundToLong()
+                            .coerceIn(0L, durationMs)
+                    } else {
+                        0L
+                    }
+                    val endMs = if (timestamps.isNotEmpty()) {
+                        (timestamps.last() * 1000f).roundToLong()
+                            .coerceIn(0L, durationMs)
+                    } else {
+                        durationMs
+                    }
+                    listOf(
+                        AsrSegment(
+                            startMs = startMs,
+                            endMs = if (endMs > startMs) {
+                                endMs
+                            } else {
+                                durationMs.coerceAtLeast(startMs + 1L)
+                            },
+                            text = text
+                        )
+                    )
                 }
-                val endMs = if (timestamps.isNotEmpty()) {
-                    (timestamps.last() * 1000f).roundToLong()
-                        .coerceIn(0L, durationMs)
-                } else {
-                    durationMs
-                }
-                listOf(
-                    AsrSegment(
-                        startMs = startMs,
-                        endMs = if (endMs > startMs) endMs else durationMs.coerceAtLeast(startMs + 1L),
-                        text = text
+                Result.success(
+                    AsrTranscriptionResult(
+                        segments = segments,
+                        language = VietnameseAsrModel.descriptor.languageTag,
+                        sampleRate = sampleRate
                     )
                 )
+            } finally {
+                try {
+                    stream.release()
+                } catch (_: Throwable) {
+                    // Release lỗi không được làm crash quá trình xuất.
+                }
             }
-
-            AsrTranscriptionResult(
-                segments = segments,
-                language = VietnameseAsrModel.descriptor.languageTag,
-                sampleRate = sampleRate
-            )
-        } finally {
-            stream.release()
         }
+    } catch (error: Throwable) {
+        Result.failure(error)
     }
 
     @Synchronized
     override fun close() {
-        recognizer?.release()
+        val currentRecognizer = recognizer
         recognizer = null
-    }
-
-    private companion object {
-        const val CHUNK_SAMPLES = 16_000
+        try {
+            currentRecognizer?.release()
+        } catch (_: Throwable) {
+            // Release lỗi không được làm crash quá trình xuất.
+        }
     }
 }
