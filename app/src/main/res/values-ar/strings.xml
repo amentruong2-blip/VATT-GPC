@@ -127,4 +127,4 @@
     <string name="asr_offline_note">يعمل التعرف على الكلام على هذا الجهاز بعد تنزيل النموذج.</string>
     <string name="asr_download_failed">فشل تنزيل نموذج ASR: %1$s</string>
     <string name="asr_model_size">حجم النموذج: %1$s</string>
-</resources>
+<string name="auto_edit_vision_offline">Vision (دون اتصال)</string><string name="auto_edit_online_ai_byok">الذكاء الاصطناعي عبر الإنترنت (BYOK، يلزم الموافقة)</string><string name="auto_edit_applied_template">القالب المطبق: %1$s</string><string name="template_apply_to_auto_edit">تطبيق قالب على التحرير التلقائي</string><string name="template_use_preset">استخدام القالب: %1$s</string><string name="diagnostics_title">التشخيص</string><string name="diagnostics_refresh">تحديث</string><string name="diagnostics_clear_log">مسح السجل</string><string name="diagnostics_empty">لا توجد سجلات بعد.</string></resources>
