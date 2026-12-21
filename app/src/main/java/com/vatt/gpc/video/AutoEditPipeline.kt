@@ -8,7 +8,12 @@ import android.os.Looper
 import com.vatt.gpc.ai.audio.AudioAnalysisReport
 import com.vatt.gpc.ai.audio.AudioAnalysisRequest
 import com.vatt.gpc.ai.audio.AudioBrain
+import com.vatt.gpc.ai.asr.AsrModelManager
+import com.vatt.gpc.ai.asr.SherpaOfflineAsrEngine
+import com.vatt.gpc.ai.asr.VietnameseAsrModel
 import com.vatt.gpc.ai.core.AiResult
+import com.vatt.gpc.ai.subtitle.SubtitleBrain
+import com.vatt.gpc.ai.subtitle.SubtitleOptimizationRequest
 import com.vatt.gpc.ai.director.DirectorBrain
 import com.vatt.gpc.ai.director.DirectorRequest
 import com.vatt.gpc.ai.quality.QualityBrain
@@ -65,6 +70,22 @@ class AutoEditPipeline(private val context: Context) {
                     is AiResult.Failure -> throw IllegalStateException(audioResult.error.message)
                 }
 
+                val effectiveSubtitles = if (subtitles.isNotEmpty()) {
+                    postProgress(
+                        onProgress,
+                        "Giữ nguyên phụ đề người dùng đã cung cấp",
+                        25
+                    )
+                    subtitles
+                } else {
+                    transcribeWithOfflineAsr(
+                        pcm16 = pcm.pcm16MonoSamples,
+                        sampleRate = pcm.sampleRateHz,
+                        durationMs = metadata.durationMs,
+                        onProgress = onProgress
+                    )
+                }
+
                 postProgress(onProgress, "Director lập kế hoạch dựng", 35)
                 val directorResult = DirectorBrain().execute(
                     DirectorRequest(
@@ -72,7 +93,7 @@ class AutoEditPipeline(private val context: Context) {
                         sourceUri = sourceUri.toString(),
                         sourceDurationMs = metadata.durationMs,
                         speechSegments = audioReport.speechSegments,
-                        subtitles = subtitles,
+                        subtitles = effectiveSubtitles,
                         aspectRatio = aspectRatio,
                         removeLongSilence = true
                     )
@@ -174,6 +195,86 @@ class AutoEditPipeline(private val context: Context) {
             return VideoMetadata(durationMs, width, height, fps.coerceIn(1, 120))
         } finally {
             retriever.release()
+        }
+    }
+
+    private fun transcribeWithOfflineAsr(
+        pcm16: ShortArray,
+        sampleRate: Int,
+        durationMs: Long,
+        onProgress: (String, Int) -> Unit
+    ): List<SubtitleSegment> {
+        return try {
+            val descriptor = VietnameseAsrModel.descriptor
+            val modelManager = AsrModelManager(context)
+            val modelDirectory = modelManager.modelDirectory(descriptor)
+            val missingFiles = descriptor.requiredFiles.filter { fileName ->
+                val file = java.io.File(modelDirectory, fileName)
+                !file.isFile || file.length() <= 0L
+            }
+            if (missingFiles.isNotEmpty()) {
+                postProgress(
+                    onProgress,
+                    "ASR offline chưa cài model tiếng Việt; tiếp tục Auto Edit không phụ đề",
+                    25
+                )
+                return emptyList()
+            }
+            postProgress(onProgress, "ASR offline đang nhận dạng tiếng Việt", 25)
+            val transcription = SherpaOfflineAsrEngine().use { engine ->
+                engine.initialize(modelDirectory.absolutePath).getOrThrow()
+                engine.transcribe(pcm16, sampleRate).getOrThrow()
+            }
+            val rawSubtitles = transcription.segments.mapIndexed { index, segment ->
+                SubtitleSegment(
+                    id = "asr-${index + 1}",
+                    startMs = segment.startMs,
+                    endMs = segment.endMs,
+                    text = segment.text
+                )
+            }
+            if (rawSubtitles.isEmpty()) {
+                postProgress(
+                    onProgress,
+                    "ASR offline không nhận dạng được lời nói; tiếp tục Auto Edit không phụ đề",
+                    30
+                )
+                return emptyList()
+            }
+            val optimizedResult = SubtitleBrain().execute(
+                SubtitleOptimizationRequest(
+                    segments = rawSubtitles,
+                    durationMs = durationMs
+                )
+            )
+            when (optimizedResult) {
+                is AiResult.Success -> {
+                    val optimized = optimizedResult.output.optimizedSegments
+                    postProgress(
+                        onProgress,
+                        "ASR offline đã tạo ${optimized.size} đoạn phụ đề",
+                        30
+                    )
+                    optimized
+                }
+                is AiResult.Failure -> {
+                    postProgress(
+                        onProgress,
+                        "ASR offline đã tạo phụ đề nhưng tối ưu thất bại: " +
+                            optimizedResult.error.message,
+                        30
+                    )
+                    rawSubtitles
+                }
+            }
+        } catch (error: Exception) {
+            postProgress(
+                onProgress,
+                "ASR offline lỗi: ${error.message ?: error.javaClass.simpleName}; " +
+                    "tiếp tục Auto Edit không phụ đề",
+                30
+            )
+            emptyList()
         }
     }
 
