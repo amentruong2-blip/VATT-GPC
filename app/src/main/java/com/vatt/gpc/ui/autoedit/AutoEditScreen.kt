@@ -116,6 +116,7 @@ fun AutoEditScreen(
                 "Đã chọn video" + metadataNote + ". Lưu dự án thất bại, vẫn có thể Auto Edit." 
         }
     }
+    }
 
     Column(
         modifier = modifier
