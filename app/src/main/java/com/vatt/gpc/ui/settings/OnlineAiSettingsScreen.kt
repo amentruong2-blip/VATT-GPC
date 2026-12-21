@@ -23,7 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.Modifier;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -59,7 +59,7 @@ fun OnlineAiSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (onBack != null) {
-            TextButton(onClick = onBack) { Text("Quay lại") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
         }
         Text("Online AI (BYOK)", style = MaterialTheme.typography.headlineSmall)
         Text(
