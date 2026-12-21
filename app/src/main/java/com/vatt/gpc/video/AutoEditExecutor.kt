@@ -10,7 +10,10 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.audio.GainProcessor
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -128,17 +131,14 @@ class AutoEditExecutor(
                     listOf(
                         EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
                             .setDurationUs(totalOutputDurationMs * 1_000L)
+                            .setEffects(Effects(listOf(GainAudioProcessor(safeBackgroundMusicVolume)), emptyList()))
                             .build()
                     )
                 ).setIsLooping(true).build()
             }
             val composition = Composition.Builder(
                 listOf(sequence) + listOfNotNull(backgroundMusicSequence)
-            ).apply {
-                if (backgroundMusicSequence != null && safeBackgroundMusicVolume < 1f) {
-                    setAudioProcessors(listOf(GainProcessor(safeBackgroundMusicVolume)))
-                }
-            }.build()
+            ).build()
             val createdTransformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(
@@ -250,6 +250,39 @@ class AutoEditExecutor(
     fun cancel() {
         transformer?.cancel()
         transformer = null
+    }
+
+    private class GainAudioProcessor(private val gain: Float) : AudioProcessor {
+        private var inputFormat = AudioProcessor.AudioFormat.NOT_SET
+        private var outputBuffer: ByteBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+        private var inputEnded = false
+        override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
+            inputFormat = if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+            return inputFormat
+        }
+        override fun isActive(): Boolean = inputFormat != AudioProcessor.AudioFormat.NOT_SET && gain < 1f
+        override fun queueInput(inputBuffer: ByteBuffer) {
+            val remaining = inputBuffer.remaining()
+            val output = ByteBuffer.allocateDirect(remaining).order(ByteOrder.nativeOrder())
+            while (inputBuffer.hasRemaining()) {
+                val sample = inputBuffer.short
+                output.putShort((sample * gain).toInt().coerceIn(-32768, 32767).toShort())
+            }
+            output.flip()
+            outputBuffer = output
+        }
+        override fun queueEndOfStream() { inputEnded = true }
+        override fun getOutput(): ByteBuffer {
+            val output = outputBuffer
+            outputBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+            return output
+        }
+        override fun isEnded(): Boolean = inputEnded && !outputBuffer.hasRemaining()
+        override fun flush() {
+            outputBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+            inputEnded = false
+        }
+        override fun reset() { flush(); inputFormat = AudioProcessor.AudioFormat.NOT_SET }
     }
 
     private companion object {
