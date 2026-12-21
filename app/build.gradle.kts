@@ -85,15 +85,15 @@ android {
         applicationId = "com.vatt.gpc"
         minSdk = 26
         targetSdk = 35
-        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 170
+        versionName = (findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.${System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 170}"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters.add("arm64-v8a")
         }
     }
 
-    buildFeatures {
+    signingConfigs { create("release") { val ksPath = System.getenv("RELEASE_KEYSTORE_PATH"); if (!ksPath.isNullOrBlank()) { storeFile = file(ksPath); storePassword = System.getenv("RELEASE_STORE_PASSWORD"); keyAlias = System.getenv("RELEASE_KEY_ALIAS"); keyPassword = System.getenv("RELEASE_KEY_PASSWORD") } } }; buildTypes { getByName("release") { if (!System.getenv("RELEASE_KEYSTORE_PATH").isNullOrBlank()) signingConfig = signingConfigs.getByName("release") } }; buildFeatures {
         compose = true
     }
 
