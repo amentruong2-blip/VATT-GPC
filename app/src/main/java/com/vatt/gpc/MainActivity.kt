@@ -10,7 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.clickable;import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,11 +45,11 @@ import com.vatt.gpc.ui.projects.MyProjectsScreen
 import com.vatt.gpc.core.i18n.LanguagePreferences
 import com.vatt.gpc.ui.settings.LanguageSelectorScreen
 
-private val BackgroundColor = Color(0xFF101522)
-private val CardColor = Color(0xFF202A3B)
+private val BackgroundColor = Color(0xFF101014)
+private val CardColor = Color(0xFF1A1A20)
 private val AccentColor = Color(0xFF35C9A5)
 private val MainTextColor = Color.White
-private val SubTextColor = Color(0xFFB8C2D1)
+private val SubTextColor = Color(0xFFB8B8C8)
 
 data class VideoInfo(
     val name: String,
@@ -180,8 +180,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState); AppLogStore.init(this); AppLogStore.installCrashHandler(); AppLogStore.log("APP", "MainActivity created")
 
         setContent {
-            VattGpcTheme {
-                Box(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = AccentColor, onPrimary = Color(0xFF101014), background = BackgroundColor, onBackground = MainTextColor, surface = BackgroundColor, onSurface = MainTextColor, surfaceVariant = CardColor, onSurfaceVariant = SubTextColor, surfaceContainer = CardColor, surfaceContainerLow = CardColor, surfaceContainerHigh = CardColor, surfaceContainerHighest = CardColor, outline = Color(0xFF2A2A35), outlineVariant = Color(0xFF2A2A35))) {
+                Box(modifier = Modifier.fillMaxSize().background(BackgroundColor).statusBarsPadding().navigationBarsPadding()) {
                     VattGpcApp(onLanguageSelected = { recreate() })
                 }
             }
