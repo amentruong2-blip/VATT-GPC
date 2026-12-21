@@ -42,7 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vatt.gpc.ai.core.AiResult
+import com.vatt.gpc.ai.core.AiResult;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.ai.template.TemplateBrain
 import com.vatt.gpc.ai.template.TemplateRecommendationReport
 import com.vatt.gpc.ai.template.TemplateRecommendationRequest
@@ -59,7 +59,7 @@ import com.vatt.gpc.ui.theme.VattWarning
 @Composable
 fun TemplateStudioScreen(
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier, onApplyTemplate: (AppliedTemplate) -> Unit = {}
 ) {
     val context = LocalContext.current
     val templateBrain = remember { TemplateBrain() }
@@ -123,7 +123,7 @@ fun TemplateStudioScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TextButton(onClick = onBack) {
+        Text("Áp dụng mẫu cho Auto Edit"); AppliedTemplate.PRESETS.forEach { preset -> Button(onClick = { onApplyTemplate(preset.sanitized()) }) { Text("Dùng mẫu: " + preset.name) } }; TextButton(onClick = onBack) {
             Text("← Quay lại", color = VattSecondary)
         }
         Text(
