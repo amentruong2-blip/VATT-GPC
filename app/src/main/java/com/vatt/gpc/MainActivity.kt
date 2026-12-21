@@ -32,6 +32,8 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.util.Locale
+import com.vatt.gpc.model.SubtitleEditorState
+import com.vatt.gpc.ui.subtitle.SubtitleEditorScreen
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
@@ -176,7 +178,8 @@ private enum class AppScreen {
     AUTO_VIDEO,
     AI_STUDIO,
     TEMPLATE_STUDIO,
-    MY_PROJECTS
+    MY_PROJECTS,
+    SUBTITLE_EDITOR
 }
 
 @Composable
@@ -185,10 +188,26 @@ private fun VattGpcApp() {
         mutableStateOf(AppScreen.HOME)
     }
 
+    var subtitleState by remember {
+        mutableStateOf(SubtitleEditorState())
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = BackgroundColor
     ) {
+        if (currentScreen == AppScreen.SUBTITLE_EDITOR) {
+            Column(Modifier.fillMaxSize()) {
+                TextButton(onClick = { currentScreen = AppScreen.HOME }) {
+                    Text("← Quay lại")
+                }
+                SubtitleEditorScreen(
+                    state = subtitleState,
+                    onStateChange = { subtitleState = it },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
