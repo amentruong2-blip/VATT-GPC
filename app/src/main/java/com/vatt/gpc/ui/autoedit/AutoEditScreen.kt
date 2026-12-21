@@ -113,7 +113,7 @@ fun AutoEditScreen(
             status = if (saved) {
                 "Đã chọn video" + metadataNote + " và lưu dự án nháp. Bấm Auto Edit để bắt đầu."
             } else {
-                "Đã chọn video" + metadataNote + 
+                "Đã chọn video" + metadataNote + ". Lưu dự án thất bại, vẫn có thể Auto Edit." 
         }
     }
 
