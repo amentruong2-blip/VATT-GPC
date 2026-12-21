@@ -293,6 +293,15 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
     ) {
         onOpen(AppScreen.MY_PROJECTS)
     }
+
+    HomeCard(
+        "✏️",
+        "Chỉnh sửa phụ đề",
+        "Thêm, sửa, xóa và kiểm tra phụ đề SRT"
+    ) {
+        onOpen(AppScreen.SUBTITLE_EDITOR)
+    }
+    }
 }
 
 @Composable
