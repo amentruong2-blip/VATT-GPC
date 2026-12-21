@@ -37,7 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalContext;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -123,7 +123,7 @@ fun TemplateStudioScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Áp dụng mẫu cho Auto Edit"); AppliedTemplate.PRESETS.forEach { preset -> Button(onClick = { onApplyTemplate(preset.sanitized()) }) { Text("Dùng mẫu: " + preset.name) } }; TextButton(onClick = onBack) {
+        Text(stringResource(R.string.template_apply_to_auto_edit)); AppliedTemplate.PRESETS.forEach { preset -> Button(onClick = { onApplyTemplate(preset.sanitized()) }) { Text(stringResource(R.string.template_use_preset, preset.name)) } }; TextButton(onClick = onBack) {
             Text("← Quay lại", color = VattSecondary)
         }
         Text(
