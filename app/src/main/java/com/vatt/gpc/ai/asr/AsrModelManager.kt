@@ -443,6 +443,19 @@ class AsrModelManager(private val filesDir: File) {
         if (entryCount == 0) throw IOException("Gói model zip rỗng hoặc không hợp lệ.")
     }
 
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).buffered().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (read > 0) digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+    }
+
     private fun safeChild(parent: File, relativePath: String): File? {
         val child = File(parent, relativePath)
         val parentPath = parent.canonicalPath + File.separator
