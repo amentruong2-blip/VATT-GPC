@@ -302,7 +302,6 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
     ) {
         onOpen(AppScreen.SUBTITLE_EDITOR)
     }
-    }
 }
 
 @Composable
