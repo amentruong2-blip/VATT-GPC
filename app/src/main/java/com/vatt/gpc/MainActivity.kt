@@ -40,7 +40,7 @@ import com.vatt.gpc.ui.settings.OnlineAiSettingsScreen;import com.vatt.gpc.diagn
 import com.vatt.gpc.ui.components.VattHomeCard
 import com.vatt.gpc.ui.theme.VattGpcTheme
 import com.vatt.gpc.ui.ai.AiStudioScreen
-import com.vatt.gpc.ui.template.TemplateStudioScreen
+import com.vatt.gpc.ui.template.TemplateStudioScreen;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.ui.projects.MyProjectsScreen
 import com.vatt.gpc.core.i18n.LanguagePreferences
 import com.vatt.gpc.ui.settings.LanguageSelectorScreen
@@ -204,7 +204,7 @@ private enum class AppScreen {
 @Composable
 private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
     var currentScreen by remember {
-        mutableStateOf(AppScreen.HOME)
+        mutableStateOf(AppScreen.HOME) }; var appliedTemplate by remember { mutableStateOf(AppliedTemplate.DEFAULT)
     }
 
     var subtitleState by remember {
@@ -239,7 +239,7 @@ private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
                 modifier = Modifier.fillMaxSize()
             )
         } else if (currentScreen == AppScreen.TEMPLATE_STUDIO) {
-            TemplateStudioScreen(
+            TemplateStudioScreen(onApplyTemplate = { appliedTemplate = it.sanitized(); AppLogStore.log("TEMPLATE", "Applied " + it.id); currentScreen = AppScreen.AUTO_EDIT },
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
             )
