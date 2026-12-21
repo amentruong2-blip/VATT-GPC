@@ -127,4 +127,4 @@
     <string name="asr_offline_note">El reconocimiento de voz se ejecuta en este dispositivo después de descargar el modelo.</string>
     <string name="asr_download_failed">Error al descargar el modelo ASR: %1$s</string>
     <string name="asr_model_size">Tamaño del modelo: %1$s</string>
-</resources>
+<string name="auto_edit_vision_offline">Vision (sin conexión)</string><string name="auto_edit_online_ai_byok">IA en línea (BYOK, requiere consentimiento)</string><string name="auto_edit_applied_template">Plantilla aplicada: %1$s</string><string name="template_apply_to_auto_edit">Aplicar una plantilla a la edición automática</string><string name="template_use_preset">Usar plantilla: %1$s</string><string name="diagnostics_title">Diagnóstico</string><string name="diagnostics_refresh">Actualizar</string><string name="diagnostics_clear_log">Borrar registro</string><string name="diagnostics_empty">Aún no hay registros.</string></resources>
