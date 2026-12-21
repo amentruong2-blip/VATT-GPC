@@ -24,7 +24,7 @@
     <string name="home_template_description">Get a template recommendation from your video.</string>
     <string name="home_projects">My Projects</string>
     <string name="home_projects_description">Open and manage projects saved on this device.</string>
-    <string name="home_subtitle">Subtitle Editor</string>
+    <string name="home_subtitle_editor">Subtitle Editor</string>
     <string name="home_subtitle_description">Add, edit, delete, and validate SRT subtitles.</string>
     <string name="home_settings">Settings</string>
     <string name="home_settings_description">Language, offline models, and app preferences.</string>
