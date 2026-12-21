@@ -36,6 +36,7 @@ import java.util.Locale
 import com.vatt.gpc.model.SubtitleEditorState
 import com.vatt.gpc.ui.subtitle.SubtitleEditorRoute
 import com.vatt.gpc.ui.autoedit.AutoEditScreen
+import com.vatt.gpc.ui.settings.OnlineAiSettingsScreen
 import com.vatt.gpc.ui.components.VattHomeCard
 import com.vatt.gpc.ui.theme.VattGpcTheme
 import com.vatt.gpc.ui.ai.AiStudioScreen
@@ -196,6 +197,7 @@ private enum class AppScreen {
     MY_PROJECTS,
     SUBTITLE_EDITOR,
     AUTO_EDIT,
+    ONLINE_AI,
     LANGUAGE
 }
 
@@ -223,6 +225,11 @@ private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
         } else if (currentScreen == AppScreen.AUTO_EDIT) {
             AutoEditScreen(
                 subtitles = subtitleState.segments,
+                onBack = { currentScreen = AppScreen.HOME },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (currentScreen == AppScreen.ONLINE_AI) {
+            OnlineAiSettingsScreen(
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
             )
@@ -356,7 +363,14 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         highlight = true
     ) {
         onOpen(AppScreen.AUTO_EDIT)
-    }
+        }
+        VattHomeCard(
+            "☁️",
+            "Online AI (BYOK)",
+            "Cài đặt API key, model và đồng ý gửi dữ liệu"
+        ) {
+            onOpen(AppScreen.ONLINE_AI)
+        }
         VattHomeCard(
             "🌐",
             stringResource(R.string.settings_language),
