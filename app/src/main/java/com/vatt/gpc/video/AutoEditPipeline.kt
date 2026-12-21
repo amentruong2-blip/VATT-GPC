@@ -23,7 +23,7 @@ import com.vatt.gpc.ai.quality.QualityCheckRequest
 import com.vatt.gpc.ai.render.RenderBrain
 import com.vatt.gpc.ai.render.RenderPlan
 import com.vatt.gpc.ai.render.RenderRequest
-import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate;import com.vatt.gpc.model.ClipMotion
+import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate;import com.vatt.gpc.model.ClipMotion;import com.vatt.gpc.quality.ExportQualityInspector;import com.vatt.gpc.quality.ExportQualityReport
 import com.vatt.gpc.model.EditPlan
 import com.vatt.gpc.model.SubtitleSegment
 import java.io.File;import android.graphics.BitmapFactory;import android.util.Base64;import com.vatt.gpc.ai.online.OnlineAiClient;import com.vatt.gpc.ai.online.OnlineAiEditSuggestions;import com.vatt.gpc.ai.vision.FrameSample;import com.vatt.gpc.ai.vision.VisionAnalysisReport;import com.vatt.gpc.ai.vision.VisionAnalysisRequest;import com.vatt.gpc.ai.vision.VisionBrain;import kotlinx.coroutines.runBlocking
@@ -33,7 +33,7 @@ data class AutoEditResult(
     val editPlan: EditPlan,
     val renderPlan: RenderPlan,
     val audioReport: AudioAnalysisReport,
-    val qualityReport: QualityCheckReport,
+    val qualityReport: QualityCheckReport, val exportQualityReport: ExportQualityReport? = null,
     val outputFile: File,
     val visionFrames: List<VideoFrameSample> = emptyList(), val visionReport: VisionAnalysisReport? = null, val onlineAiSummary: String? = null, val onlineAiSuggestions: OnlineAiEditSuggestions = OnlineAiEditSuggestions()
 )
@@ -190,7 +190,7 @@ class AutoEditPipeline(private val context: Context) {
                                     editPlan = editPlan,
                                     renderPlan = renderPlan,
                                     audioReport = audioReport,
-                                    qualityReport = qualityReport,
+                                    qualityReport = qualityReport, exportQualityReport = ExportQualityInspector.inspect(file),
                                     outputFile = file,
                                     visionFrames = visionFrames, visionReport = visionReport, onlineAiSummary = onlineAiSummary, onlineAiSuggestions = onlineAiSuggestions
                                 )
