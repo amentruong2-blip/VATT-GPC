@@ -1,6 +1,7 @@
 package com.vatt.gpc.video
 
 import android.content.Context
+import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.SpannableString
@@ -9,6 +10,7 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.audio.GainProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -37,6 +39,8 @@ class AutoEditExecutor(
         editPlan: EditPlan,
         renderPlan: RenderPlan,
         outputFile: File,
+        backgroundMusicUri: Uri? = null,
+        backgroundMusicVolume: Float = DEFAULT_BACKGROUND_MUSIC_VOLUME,
         onProgress: (Int) -> Unit = {},
         onCompleted: (File) -> Unit,
         onError: (String) -> Unit
@@ -100,6 +104,7 @@ class AutoEditExecutor(
                     )
                     .build()
                 val videoEffects = mutableListOf<androidx.media3.common.Effect>(presentation)
+            videoEffects += createTimestampFadeEffect(clipOutputDurationMs, DEFAULT_FADE_DURATION_MS)
                 if (clipSubtitles.isNotEmpty()) {
                     videoEffects += OverlayEffect(
                         listOf(createTimedSubtitleOverlay(clipSubtitles))
@@ -113,7 +118,27 @@ class AutoEditExecutor(
                 editedItem
             }
             val sequence = EditedMediaItemSequence.Builder(editedItems).build()
-            val composition = Composition.Builder(sequence).build()
+            val totalOutputDurationMs = editPlan.clips.sumOf { clip ->
+                ((clip.endMs - clip.startMs).coerceAtLeast(1L).toDouble() /
+                    clip.speed.coerceAtLeast(0.1f).toDouble()).toLong().coerceAtLeast(1L)
+            }.coerceAtLeast(1L)
+            val safeBackgroundMusicVolume = backgroundMusicVolume.coerceIn(0f, 1f)
+            val backgroundMusicSequence = backgroundMusicUri?.let { musicUri ->
+                EditedMediaItemSequence.Builder(
+                    listOf(
+                        EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
+                            .setDurationUs(totalOutputDurationMs * 1_000L)
+                            .build()
+                    )
+                ).setIsLooping(true).build()
+            }
+            val composition = Composition.Builder(
+                listOf(sequence) + listOfNotNull(backgroundMusicSequence)
+            ).apply {
+                if (backgroundMusicSequence != null && safeBackgroundMusicVolume < 1f) {
+                    setAudioProcessors(listOf(GainProcessor(safeBackgroundMusicVolume)))
+                }
+            }.build()
             val createdTransformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(
@@ -229,5 +254,6 @@ class AutoEditExecutor(
 
     private companion object {
         const val DEFAULT_FADE_DURATION_MS = 450L
+        const val DEFAULT_BACKGROUND_MUSIC_VOLUME = 0.35f
     }
 }
