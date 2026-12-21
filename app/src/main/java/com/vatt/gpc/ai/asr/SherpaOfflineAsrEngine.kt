@@ -19,7 +19,7 @@ import kotlin.math.roundToLong
  * đoạn nhận dạng được nạp vào stream đúng một lần và mọi lỗi Kotlin/Java
  * đều được trả về dưới dạng [Result.failure] thay vì ném ra ngoài.
  */
-class SherpaOfflineAsrEngine : SherpaAsrEngine {
+class SherpaOfflineAsrEngine(private val descriptor: AsrModelDescriptor = VietnameseAsrModel.descriptor) : SherpaAsrEngine {
 
     private var recognizer: OfflineRecognizer? = null
 
@@ -35,7 +35,7 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
             "Thư mục model ASR không tồn tại: $modelDirectory"
         }
 
-        val descriptor = VietnameseAsrModel.descriptor
+        
         val missingFiles = descriptor.requiredFiles.filter { fileName ->
             !File(directory, fileName).isFile
         }
@@ -53,9 +53,9 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
             ),
             modelConfig = OfflineModelConfig(
                 transducer = OfflineTransducerModelConfig(
-                    encoder = modelFile("encoder-epoch-12-avg-8.int8.onnx"),
-                    decoder = modelFile("decoder-epoch-12-avg-8.onnx"),
-                    joiner = modelFile("joiner-epoch-12-avg-8.int8.onnx")
+                    encoder = modelFile(descriptor.requiredFiles.first { it.startsWith("encoder") }),
+                    decoder = modelFile(descriptor.requiredFiles.first { it.startsWith("decoder") }),
+                    joiner = modelFile(descriptor.requiredFiles.first { it.startsWith("joiner") })
                 ),
                 tokens = modelFile("tokens.txt"),
                 numThreads = 1,
@@ -82,15 +82,15 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
     ): Result<AsrTranscriptionResult> = try {
         val activeRecognizer = recognizer
             ?: throw IllegalStateException("ASR chưa được khởi tạo.")
-        require(sampleRate == VietnameseAsrModel.descriptor.sampleRate) {
-            "ASR yêu cầu PCM mono ${VietnameseAsrModel.descriptor.sampleRate} Hz, nhận được $sampleRate Hz."
+        require(sampleRate == descriptor.sampleRate) {
+            "ASR yêu cầu PCM mono ${descriptor.sampleRate} Hz, nhận được $sampleRate Hz."
         }
 
         if (pcm16.isEmpty()) {
             Result.success(
                 AsrTranscriptionResult(
                     segments = emptyList(),
-                    language = VietnameseAsrModel.descriptor.languageTag,
+                    language = descriptor.languageTag,
                     sampleRate = sampleRate
                 )
             )
@@ -138,7 +138,7 @@ class SherpaOfflineAsrEngine : SherpaAsrEngine {
                 Result.success(
                     AsrTranscriptionResult(
                         segments = segments,
-                        language = VietnameseAsrModel.descriptor.languageTag,
+                        language = descriptor.languageTag,
                         sampleRate = sampleRate
                     )
                 )
