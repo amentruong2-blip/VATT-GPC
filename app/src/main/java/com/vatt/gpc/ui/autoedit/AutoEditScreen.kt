@@ -90,27 +90,41 @@ fun AutoEditScreen(
         isDownloadingAsrModel = true
         asrDownloadProgress = 0
         asrModelStatus = "Đang tải model ASR Việt (~77MB)..."
-        asrDownloadExecutor.execute {
-            val result = asrModelManager.install(asrDescriptor) { percent ->
+        try {
+            asrDownloadExecutor.execute {
+                val result = try {
+                    asrModelManager.install(asrDescriptor) { percent ->
+                        mainHandler.post {
+                            asrDownloadProgress = percent.coerceIn(0, 200)
+                            asrModelStatus = if (asrDownloadProgress <= 100) {
+                                "Đang tải model ASR Việt: $asrDownloadProgress%"
+                            } else {
+                                "Đang giải nén model ASR Việt: ${asrDownloadProgress - 100}%"
+                            }
+                        }
+                    }
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
                 mainHandler.post {
-                    asrDownloadProgress = percent
-                    asrModelStatus = "Đang tải model ASR Việt: $percent%"
+                    isDownloadingAsrModel = false
+                    isAsrModelInstalled = checkAsrModelInstalled()
+                    result.fold(
+                        onSuccess = {
+                            asrDownloadProgress = 200
+                            asrModelStatus = "Đã tải và cài model ASR tiếng Việt thành công."
+                        },
+                        onFailure = { error ->
+                            asrModelStatus = "Lỗi tải model ASR Việt: " +
+                                (error.message ?: error.javaClass.simpleName)
+                        }
+                    )
                 }
             }
-            mainHandler.post {
-                isDownloadingAsrModel = false
-                isAsrModelInstalled = checkAsrModelInstalled()
-                result.fold(
-                    onSuccess = {
-                        asrDownloadProgress = 100
-                        asrModelStatus = "Đã tải và cài model ASR tiếng Việt thành công."
-                    },
-                    onFailure = { error ->
-                        asrModelStatus = "Lỗi tải model ASR Việt: " +
-                            (error.message ?: error.javaClass.simpleName)
-                    }
-                )
-            }
+        } catch (error: Exception) {
+            isDownloadingAsrModel = false
+            asrModelStatus = "Không thể bắt đầu tải model ASR: " +
+                (error.message ?: error.javaClass.simpleName)
         }
     }
 
@@ -199,10 +213,22 @@ fun AutoEditScreen(
         )
         if (isDownloadingAsrModel) {
             LinearProgressIndicator(
-                progress = { asrDownloadProgress.coerceIn(0, 100) / 100f },
+                progress = {
+                    if (asrDownloadProgress <= 100) {
+                        asrDownloadProgress.coerceIn(0, 100) / 100f
+                    } else {
+                        (asrDownloadProgress - 100).coerceIn(0, 100) / 100f
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
-            Text("Đang tải model ASR Việt: $asrDownloadProgress%")
+            Text(
+                if (asrDownloadProgress <= 100) {
+                    "Đang tải model ASR Việt: $asrDownloadProgress%"
+                } else {
+                    "Đang giải nén model ASR Việt: ${asrDownloadProgress - 100}%"
+                }
+            )
         }
         OutlinedButton(
             onClick = { startAsrModelDownload() },
@@ -211,7 +237,11 @@ fun AutoEditScreen(
         ) {
             Text(
                 when {
-                    isDownloadingAsrModel -> "ĐANG TẢI MODEL ASR VIỆT... $asrDownloadProgress%"
+                    isDownloadingAsrModel -> if (asrDownloadProgress <= 100) {
+                        "ĐANG TẢI MODEL ASR VIỆT... $asrDownloadProgress%"
+                    } else {
+                        "ĐANG GIẢI NÉN MODEL ASR VIỆT... ${asrDownloadProgress - 100}%"
+                    }
                     isAsrModelInstalled -> "Tải lại model ASR Việt (~77MB)"
                     else -> "Tải model ASR Việt (~77MB)"
                 }
@@ -260,6 +290,7 @@ fun AutoEditScreen(
                 progress = 0
                 resultPath = ""
                 status = "Đang bắt đầu Auto Edit..."
+                try {
                 pipeline.run(
                     sourceUri = uri,
                     title = title.ifBlank { "Video Auto Edit" },
@@ -268,7 +299,7 @@ fun AutoEditScreen(
                     outputFile = outputFile,
                     onProgress = { message, percent ->
                         status = message
-                        progress = percent
+                        progress = percent.coerceIn(0, 100)
                     },
                     onCompleted = { result ->
                         isRunning = false
@@ -299,6 +330,11 @@ fun AutoEditScreen(
                         status = "Lỗi Auto Edit: $message"
                     }
                 )
+                } catch (error: Exception) {
+                    isRunning = false
+                    status = "Lỗi khởi chạy Auto Edit: " +
+                        (error.message ?: error.javaClass.simpleName)
+                }
             },
             enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel,
             modifier = Modifier.fillMaxWidth()
