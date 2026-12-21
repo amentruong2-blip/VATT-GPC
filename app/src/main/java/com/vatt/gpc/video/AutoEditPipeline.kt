@@ -181,7 +181,7 @@ class AutoEditPipeline(private val context: Context) {
                         backgroundMusicUri = backgroundMusicUri,
                         backgroundMusicVolume = if (appliedTemplate.id == "default") backgroundMusicVolume else appliedTemplate.sanitized().backgroundMusicVolume,
                         titleText = title,
-                        titleDurationMs = if (appliedTemplate.id == "default") titleDurationMs else appliedTemplate.sanitized().titleDurationMs,
+                        titleDurationMs = if (appliedTemplate.id == "default") titleDurationMs else appliedTemplate.sanitized().titleDurationMs, appliedTemplate = appliedTemplate,
                         onProgress = { percent -> onProgress("Đang xuất video 1080p", 60 + (percent * 40 / 100)) },
                         onCompleted = { file ->
                             onProgress("Auto Edit hoàn tất", 100)
