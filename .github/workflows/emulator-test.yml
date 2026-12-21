@@ -34,22 +34,8 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            mkdir -p emulator-artifacts
-            APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
-            echo "APK=$APK" | tee emulator-artifacts/result.txt
-            adb wait-for-device
-            adb install -r "$APK" > emulator-artifacts/install.txt 2>&1 || true; cat emulator-artifacts/install.txt; if grep -q Success emulator-artifacts/install.txt; then
-              adb shell am start -n com.vatt.gpc/.MainActivity | tee -a emulator-artifacts/result.txt
-              sleep 8
-              adb shell pidof com.vatt.gpc | tee -a emulator-artifacts/result.txt
-              adb exec-out screencap -p > emulator-artifacts/screenshot.png
-              adb logcat -d > emulator-artifacts/logcat.txt
-              adb shell pidof com.vatt.gpc > /dev/null
-            else
-              echo "Install skipped: APK native ABI arm64-v8a khong khop emulator x86_64; ASR native/model bo qua." | tee -a emulator-artifacts/result.txt
-              adb exec-out screencap -p > emulator-artifacts/screenshot.png
-              adb logcat -d > emulator-artifacts/logcat.txt
-            fi
+            mkdir -p emulator-artifacts; APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1); echo "APK=$APK" | tee emulator-artifacts/result.txt; adb wait-for-device; adb install -r "$APK" > emulator-artifacts/install.txt 2>&1 || true; cat emulator-artifacts/install.txt; if grep -q Success emulator-artifacts/install.txt; then adb shell am start -n com.vatt.gpc/.MainActivity | tee -a emulator-artifacts/result.txt; sleep 8; adb shell pidof com.vatt.gpc | tee -a emulator-artifacts/result.txt; adb exec-out screencap -p > emulator-artifacts/screenshot.png; adb logcat -d > emulator-artifacts/logcat.txt; adb shell pidof com.vatt.gpc > /dev/null; else echo "Install skipped arm64 ABI" | tee -a emulator-artifacts/result.txt; adb exec-out screencap -p > emulator-artifacts/screenshot.png; adb logcat -d > emulator-artifacts/logcat.txt; fi
+
       - name: Upload emulator artifacts
         if: always()
         uses: actions/upload-artifact@v4
