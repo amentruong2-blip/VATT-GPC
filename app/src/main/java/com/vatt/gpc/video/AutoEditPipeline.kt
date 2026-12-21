@@ -11,7 +11,7 @@ import com.vatt.gpc.ai.audio.AudioBrain
 import com.vatt.gpc.ai.audio.AudioSegment
 import com.vatt.gpc.ai.asr.AsrModelManager
 import com.vatt.gpc.ai.asr.SherpaOfflineAsrEngine
-import com.vatt.gpc.ai.asr.VietnameseAsrModel
+import com.vatt.gpc.ai.asr.AsrLanguage
 import com.vatt.gpc.ai.core.AiResult
 import com.vatt.gpc.ai.subtitle.SubtitleBrain
 import com.vatt.gpc.ai.subtitle.SubtitleOptimizationRequest
@@ -60,7 +60,7 @@ class AutoEditPipeline(private val context: Context) {
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = 0.35f,
         titleDurationMs: Long = 3_000L,
-        enableVisionAnalysis: Boolean = false, enableOnlineAi: Boolean = false, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
+        enableVisionAnalysis: Boolean = false, enableOnlineAi: Boolean = false, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT, asrLanguage: AsrLanguage = AsrLanguage.VIETNAMESE,
         visionFrameCount: Int = VideoFrameSampler.DEFAULT_MAX_FRAMES,
         onProgress: (String, Int) -> Unit = { _, _ -> },
         onCompleted: (AutoEditResult) -> Unit,
@@ -106,7 +106,7 @@ class AutoEditPipeline(private val context: Context) {
                             sampleRate = pcm.sampleRateHz,
                             durationMs = metadata.durationMs,
                             speechSegments = audioReport.speechSegments,
-                            onProgress = onProgress
+                            asrLanguage = asrLanguage, onProgress = onProgress
                         )
                     } catch (error: Throwable) {
                         postProgress(
@@ -240,10 +240,10 @@ class AutoEditPipeline(private val context: Context) {
         pcm16: ShortArray,
         sampleRate: Int,
         durationMs: Long,
-        speechSegments: List<AudioSegment>,
+        speechSegments: List<AudioSegment>, asrLanguage: AsrLanguage,
         onProgress: (String, Int) -> Unit
     ): List<SubtitleSegment> {
-        val descriptor = VietnameseAsrModel.descriptor
+        val descriptor = asrLanguage.descriptor
         val modelManager = AsrModelManager(context)
         val modelDirectory = modelManager.modelDirectory(descriptor)
         val missingFiles = descriptor.requiredFiles.filter { fileName ->
@@ -281,7 +281,7 @@ class AutoEditPipeline(private val context: Context) {
         val rawSubtitles = mutableListOf<SubtitleSegment>()
         var engine: SherpaOfflineAsrEngine? = null
         try {
-            val activeEngine = SherpaOfflineAsrEngine()
+            val activeEngine = SherpaOfflineAsrEngine(descriptor)
             engine = activeEngine
             try {
                 activeEngine.initialize(modelDirectory.absolutePath).getOrThrow()
