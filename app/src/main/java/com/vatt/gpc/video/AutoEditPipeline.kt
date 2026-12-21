@@ -34,7 +34,8 @@ data class AutoEditResult(
     val renderPlan: RenderPlan,
     val audioReport: AudioAnalysisReport,
     val qualityReport: QualityCheckReport,
-    val outputFile: File
+    val outputFile: File,
+    val visionFrames: List<VideoFrameSample> = emptyList()
 )
 
 class AutoEditPipeline(private val context: Context) {
@@ -59,6 +60,8 @@ class AutoEditPipeline(private val context: Context) {
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = 0.35f,
         titleDurationMs: Long = 3_000L,
+        enableVisionAnalysis: Boolean = false,
+        visionFrameCount: Int = VideoFrameSampler.DEFAULT_MAX_FRAMES,
         onProgress: (String, Int) -> Unit = { _, _ -> },
         onCompleted: (AutoEditResult) -> Unit,
         onError: (String) -> Unit
@@ -67,6 +70,15 @@ class AutoEditPipeline(private val context: Context) {
             try {
                 postProgress(onProgress, "Đọc thông tin video", 5)
                 val metadata = readMetadata(sourceUri)
+                val visionFrames = if (enableVisionAnalysis) {
+                    postProgress(onProgress, "Vision: lấy frame phân tích hình ảnh", 10)
+                    VideoFrameSampler(context).sampleFrames(sourceUri, maxFrames = visionFrameCount).getOrElse { error ->
+                        postProgress(onProgress, "Vision lỗi: " + (error.message ?: error.javaClass.simpleName) + "; tiếp tục không phân tích hình ảnh", 12)
+                        emptyList()
+                    }.also { frames -> postProgress(onProgress, "Vision: đã lấy " + frames.size + " frame", 12) }
+                } else {
+                    emptyList()
+                }
                 postProgress(onProgress, "Tách và phân tích âm thanh", 15)
                 val pcm = AudioPcmExtractor(context).extractMono16k(sourceUri)
                 val audioResult = AudioBrain().execute(
@@ -179,7 +191,8 @@ class AutoEditPipeline(private val context: Context) {
                                     renderPlan = renderPlan,
                                     audioReport = audioReport,
                                     qualityReport = qualityReport,
-                                    outputFile = file
+                                    outputFile = file,
+                                    visionFrames = visionFrames
                                 )
                             )
                         },
