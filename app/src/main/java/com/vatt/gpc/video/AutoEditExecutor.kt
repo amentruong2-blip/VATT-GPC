@@ -34,7 +34,7 @@ class AutoEditExecutor(private val context: Context) {
                 renderPlan.outputHeight,
                 Presentation.LAYOUT_SCALE_TO_FIT
             )
-            val effects = Effects(listOf(presentation), emptyList())
+            val effects = Effects(emptyList(), listOf(presentation))
             val editedItems = editPlan.clips.map { clip ->
                 val mediaItem = MediaItem.Builder()
                     .setUri(Uri.parse(clip.sourceUri))
