@@ -65,7 +65,7 @@ fun AutoEditScreen(
     var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
     var backgroundMusicVolume by remember { mutableFloatStateOf(0.35f) }
     var titleDurationSeconds by remember { mutableFloatStateOf(3f) }
-    var title by remember { mutableStateOf("Video Auto Edit") }
+    var title by remember { mutableStateOf("Video Auto Edit") }; var enableVision by remember { mutableStateOf(false) }; var enableOnlineAi by remember { mutableStateOf(false) }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }
     var isRunning by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
@@ -285,7 +285,7 @@ fun AutoEditScreen(
             Text("Thời lượng tiêu đề: " + titleDurationSeconds.toInt() + " giây")
             Slider(value = titleDurationSeconds, onValueChange = { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
         }
-        OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
+        Row { Text("Vision (offline)"); Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text("Online AI (BYOK, cần consent)"); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
         if (backgroundMusicUri != null) {
             Text("Nhạc nền: " + backgroundMusicUri.toString())
             Text("Âm lượng nhạc nền: " + (backgroundMusicVolume * 100).toInt() + "%")
