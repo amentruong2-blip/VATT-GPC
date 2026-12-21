@@ -1,7 +1,80 @@
+import java.io.File
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val sherpaOnnxAarFile = layout.projectDirectory
+    .file("libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar")
+    .asFile
+val sherpaOnnxAarUrl =
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar"
+val sherpaOnnxAarSha256 =
+    "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc"
+
+fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (read > 0) digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+}
+
+val downloadSherpaOnnxAar by tasks.registering {
+    description = "Downloads and verifies the Sherpa-ONNX Android AAR."
+    outputs.file(sherpaOnnxAarFile)
+    outputs.upToDateWhen {
+        sherpaOnnxAarFile.isFile && sha256(sherpaOnnxAarFile) == sherpaOnnxAarSha256
+    }
+    doLast {
+        if (sherpaOnnxAarFile.isFile && sha256(sherpaOnnxAarFile) == sherpaOnnxAarSha256) {
+            return@doLast
+        }
+        val parent = sherpaOnnxAarFile.parentFile
+        if (!parent.exists() && !parent.mkdirs()) {
+            throw GradleException("Could not create directory: ${parent.absolutePath}")
+        }
+        val temporaryFile = File(parent, sherpaOnnxAarFile.name + ".download")
+        try {
+            URI(sherpaOnnxAarUrl).toURL().openStream().use { input ->
+                temporaryFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            val actualSha256 = sha256(temporaryFile)
+            if (actualSha256 != sherpaOnnxAarSha256) {
+                throw GradleException(
+                    "Sherpa-ONNX AAR SHA-256 mismatch. Expected " +
+                        "$sherpaOnnxAarSha256 but got $actualSha256 from $sherpaOnnxAarUrl"
+                )
+            }
+            if (sherpaOnnxAarFile.exists() && !sherpaOnnxAarFile.delete()) {
+                throw GradleException("Could not replace: ${sherpaOnnxAarFile.absolutePath}")
+            }
+            if (!temporaryFile.renameTo(sherpaOnnxAarFile)) {
+                temporaryFile.copyTo(sherpaOnnxAarFile, overwrite = true)
+                temporaryFile.delete()
+            }
+        } catch (error: Exception) {
+            temporaryFile.delete()
+            if (error is GradleException) throw error
+            throw GradleException(
+                "Could not download Sherpa-ONNX AAR from $sherpaOnnxAarUrl: ${error.message}",
+                error
+            )
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn(downloadSherpaOnnxAar)
 }
 
 android {
@@ -15,6 +88,9 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters.add("arm64-v8a")
+        }
     }
 
     buildFeatures {
@@ -32,16 +108,14 @@ android {
 }
 
 dependencies {
+    implementation(files(sherpaOnnxAarFile))
     implementation("androidx.activity:activity-compose:1.9.2")
-
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-
     implementation("androidx.media3:media3-common:1.5.1")
     implementation("androidx.media3:media3-transformer:1.5.1")
     implementation("androidx.media3:media3-effect:1.5.1")
-
     testImplementation("junit:junit:4.13.2")
 }
