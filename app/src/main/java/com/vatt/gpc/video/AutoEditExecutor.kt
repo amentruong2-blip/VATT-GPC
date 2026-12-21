@@ -17,7 +17,7 @@ import java.nio.ByteOrder
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
-import androidx.media3.effect.RgbMatrix
+import androidx.media3.effect.RgbMatrix;import androidx.media3.effect.MatrixTransformation;import com.vatt.gpc.model.ClipMotion;import com.vatt.gpc.model.MotionType
 import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
@@ -261,7 +261,7 @@ class AutoEditExecutor(
         }
     }
 
-    fun progressPercent(): Int {
+    private fun createMotionEffect(motion: ClipMotion, durationMs: Long): MatrixTransformation { val m = motion.sanitized(); val safeDurationMs = durationMs.coerceAtLeast(1L); return MatrixTransformation { presentationTimeUs -> val progress = ((presentationTimeUs.coerceAtLeast(0L) / 1000L).toFloat() / safeDurationMs.toFloat()).coerceIn(0f, 1f); val scale = m.startScale + (m.endScale - m.startScale) * progress; val offsetX = m.startOffsetX + (m.endOffsetX - m.startOffsetX) * progress; floatArrayOf(scale, 0f, 0f, 0f, 0f, scale, 0f, 0f, 0f, 0f, 1f, 0f, offsetX, 0f, 0f, 1f) } }; fun progressPercent(): Int {
         val holder = ProgressHolder()
         val state = transformer?.getProgress(holder) ?: return 0
         return if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
