@@ -23,11 +23,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +62,8 @@ fun AutoEditScreen(
     val projectStore = remember { LocalProjectStore(context.applicationContext) }
     var currentProject by remember { mutableStateOf<VideoProject?>(null) }
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
+    var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
+    var backgroundMusicVolume by remember { mutableFloatStateOf(0.35f) }
     var title by remember { mutableStateOf("Video Auto Edit") }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }
     var isRunning by remember { mutableStateOf(false) }
@@ -200,6 +204,7 @@ fun AutoEditScreen(
     }
     }
 
+    val backgroundMusicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> backgroundMusicUri = uri }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -275,6 +280,13 @@ fun AutoEditScreen(
             ) { Text(if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ Ngang 16:9" else "Ngang 16:9") }
         }
 
+        OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
+        if (backgroundMusicUri != null) {
+            Text("Nhạc nền: " + backgroundMusicUri.toString())
+            Text("Âm lượng nhạc nền: " + (backgroundMusicVolume * 100).toInt() + "%")
+            Slider(value = backgroundMusicVolume, onValueChange = { backgroundMusicVolume = it }, valueRange = 0f..1f, enabled = !isRunning)
+            TextButton(onClick = { backgroundMusicUri = null }, enabled = !isRunning) { Text("Xoá nhạc nền") }
+        }
         Button(
             onClick = { videoPicker.launch(arrayOf("video/*")) },
             enabled = !isRunning,
@@ -304,6 +316,8 @@ fun AutoEditScreen(
                     aspectRatio = aspectRatio,
                     subtitles = subtitles,
                     outputFile = outputFile,
+                        backgroundMusicUri = backgroundMusicUri,
+                        backgroundMusicVolume = backgroundMusicVolume,
                     onProgress = { message, percent ->
                         status = message
                         progress = percent.coerceIn(0, 100)
