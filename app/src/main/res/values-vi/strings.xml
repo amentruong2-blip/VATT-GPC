@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VATT-GPC</string>
+
+    <string name="common_back">Quay lại</string>
+    <string name="common_cancel">Hủy</string>
+    <string name="common_delete">Xóa</string>
+    <string name="common_rename">Đổi tên</string>
+    <string name="common_duplicate">Nhân bản</string>
+    <string name="common_open">Mở</string>
+    <string name="common_save">Lưu</string>
+    <string name="common_retry">Thử lại</string>
+    <string name="common_loading">Đang tải…</string>
+    <string name="common_error">Đã xảy ra lỗi.</string>
+    <string name="common_reload">Tải lại</string>
+
+    <string name="home_title">VATT-GPC</string>
+    <string name="home_subtitle">Tạo và chỉnh sửa video bằng công cụ AI ngay trên thiết bị.</string>
+    <string name="home_auto_edit">AI Auto Edit</string>
+    <string name="home_auto_edit_description">Phân tích âm thanh, cắt khoảng lặng dài và xuất 1080p.</string>
+    <string name="home_ai_studio">AI Studio</string>
+    <string name="home_ai_studio_description">Xem trạng thái thật của từng động cơ AI.</string>
+    <string name="home_template">Mẫu dựng</string>
+    <string name="home_template_description">Nhận gợi ý mẫu dựng phù hợp từ video của bạn.</string>
+    <string name="home_projects">Dự án của tôi</string>
+    <string name="home_projects_description">Mở và quản lý dự án đã lưu trên thiết bị này.</string>
+    <string name="home_subtitle_editor">Chỉnh sửa phụ đề</string>
+    <string name="home_subtitle_description">Thêm, sửa, xóa và kiểm tra phụ đề SRT.</string>
+    <string name="home_settings">Cài đặt</string>
+    <string name="home_settings_description">Ngôn ngữ, model offline và tùy chọn ứng dụng.</string>
+
+    <string name="auto_edit_title">AI Auto Edit</string>
+    <string name="auto_edit_description">AI phân tích âm thanh, cắt khoảng lặng dài, lập kế hoạch dựng, kiểm tra chất lượng và xuất 1080p.</string>
+    <string name="auto_edit_project_title">Tiêu đề dự án</string>
+    <string name="auto_edit_choose_video">Chọn video</string>
+    <string name="auto_edit_choose_other_video">Chọn video khác</string>
+    <string name="auto_edit_portrait">Dọc 9:16</string>
+    <string name="auto_edit_landscape">Ngang 16:9</string>
+    <string name="auto_edit_start">AI Auto Edit + Xuất 1080p</string>
+    <string name="auto_edit_running">Đang Auto Edit…</string>
+    <string name="auto_edit_cancel">Hủy Auto Edit</string>
+    <string name="auto_edit_choose_status">Chọn video để AI phân tích và dựng tự động.</string>
+    <string name="auto_edit_selected_status">Đã chọn video. Bấm Auto Edit để bắt đầu.</string>
+    <string name="auto_edit_completed">Auto Edit hoàn tất.</string>
+    <string name="auto_edit_export_file">File xuất</string>
+    <string name="auto_edit_subtitles_attached">Phụ đề kèm theo: %1$d đoạn</string>
+    <string name="auto_edit_error">Lỗi Auto Edit: %1$s</string>
+    <string name="auto_edit_project_saved">Đã lưu dự án.</string>
+    <string name="auto_edit_project_save_failed">Lưu dự án thất bại. Vẫn có thể tiếp tục xuất.</string>
+
+    <string name="ai_studio_title">AI Studio</string>
+    <string name="ai_studio_subtitle">Trạng thái AI lai online và offline.</string>
+    <string name="ai_studio_hybrid">Lai Online + Offline</string>
+    <string name="ai_studio_rule_based_running">Động cơ rule-based đang chạy</string>
+    <string name="ai_studio_model_not_installed">Model chưa cài</string>
+    <string name="ai_studio_online_not_installed">AI online chưa cấu hình</string>
+    <string name="ai_studio_asr_not_installed">Model nhận dạng giọng nói chưa cài</string>
+    <string name="ai_brain_director">Đạo diễn dựng</string>
+    <string name="ai_brain_vision">Thị giác</string>
+    <string name="ai_brain_audio">Âm thanh</string>
+    <string name="ai_brain_script">Kịch bản</string>
+    <string name="ai_brain_subtitle">Phụ đề</string>
+    <string name="ai_brain_template">Mẫu dựng</string>
+    <string name="ai_brain_render">Kết xuất</string>
+    <string name="ai_brain_quality">Chất lượng</string>
+
+    <string name="template_title">Template Studio</string>
+    <string name="template_description">Phân tích video và gợi ý mẫu dựng phù hợp.</string>
+    <string name="template_choose_video">Chọn video</string>
+    <string name="template_analyze">Phân tích mẫu dựng</string>
+    <string name="template_speech_ratio">Tỉ lệ lời nói</string>
+    <string name="template_scene_count">Số cảnh</string>
+    <string name="template_has_subtitles">Video có phụ đề</string>
+    <string name="template_recommended">Mẫu dựng được gợi ý</string>
+    <string name="template_aspect_ratio">Tỉ lệ khung hình</string>
+    <string name="template_output_size">Kích thước xuất</string>
+    <string name="template_subtitle_style">Kiểu phụ đề</string>
+    <string name="template_transition_style">Kiểu chuyển cảnh</string>
+    <string name="template_music_mood">Tâm trạng nhạc</string>
+    <string name="template_reasons">Lý do chọn mẫu này</string>
+    <string name="template_warnings">Cảnh báo</string>
+
+    <string name="projects_title">Dự án của tôi</string>
+    <string name="projects_empty">Chưa có dự án đã lưu. Hãy chạy AI Auto Edit để tạo dự án đầu tiên.</string>
+    <string name="projects_open">Mở dự án</string>
+    <string name="projects_rename">Đổi tên dự án</string>
+    <string name="projects_duplicate">Nhân bản dự án</string>
+    <string name="projects_delete">Xóa dự án</string>
+    <string name="projects_delete_confirmation">Xóa dự án này? Hành động này không thể hoàn tác.</string>
+    <string name="projects_rename_hint">Tên dự án</string>
+    <string name="projects_updated">Cập nhật %1$s</string>
+    <string name="projects_subtitle_count">%1$d đoạn phụ đề</string>
+    <string name="projects_resolution">Độ phân giải xuất: %1$d × %2$d</string>
+
+    <string name="subtitle_title">Chỉnh sửa phụ đề</string>
+    <string name="subtitle_import">Nhập SRT</string>
+    <string name="subtitle_export">Xuất SRT</string>
+    <string name="subtitle_add_segment">Thêm đoạn</string>
+    <string name="subtitle_delete_segment">Xóa đoạn</string>
+    <string name="subtitle_duplicate_segment">Nhân bản đoạn</string>
+    <string name="subtitle_empty">Chưa có phụ đề. Hãy nhập file SRT hoặc thêm một đoạn.</string>
+    <string name="subtitle_segment">Đoạn %1$d</string>
+    <string name="subtitle_start_time">Thời gian bắt đầu</string>
+    <string name="subtitle_end_time">Thời gian kết thúc</string>
+    <string name="subtitle_text">Nội dung phụ đề</string>
+    <string name="subtitle_validation_warnings">%1$d cảnh báo kiểm tra phụ đề</string>
+    <string name="subtitle_imported">Đã nhập %1$d đoạn phụ đề.</string>
+    <string name="subtitle_exported">Đã xuất %1$d đoạn phụ đề.</string>
+
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_description">Chọn ngôn ngữ hiển thị của ứng dụng.</string>
+    <string name="language_select">Chọn ngôn ngữ</string>
+    <string name="language_current">Ngôn ngữ hiện tại: %1$s</string>
+    <string name="language_rtl_note">Bố cục phải-sang-trái được hỗ trợ cho tiếng Ả Rập.</string>
+
+    <string name="asr_title">Nhận dạng giọng nói offline</string>
+    <string name="asr_status_not_installed">Model ASR chưa cài</string>
+    <string name="asr_status_downloading">Đang tải model ASR… %1$d%%</string>
+    <string name="asr_status_installed">Model ASR đã cài và sẵn sàng</string>
+    <string name="asr_status_corrupt">Model ASR chưa đầy đủ hoặc đã hỏng</string>
+    <string name="asr_download_model">Tải model ASR</string>
+    <string name="asr_delete_model">Xóa model ASR</string>
+    <string name="asr_verify_model">Kiểm tra model ASR</string>
+    <string name="asr_checksum_failed">Kiểm tra checksum model thất bại. Hãy tải lại model.</string>
+    <string name="asr_vietnamese_only">Nhận dạng giọng nói offline hiện có cho tiếng Việt.</string>
+    <string name="asr_offline_note">Nhận dạng giọng nói chạy ngay trên thiết bị sau khi tải model.</string>
+    <string name="asr_download_failed">Tải model ASR thất bại: %1$s</string>
+    <string name="asr_model_size">Dung lượng model: %1$s</string>
+</resources>
