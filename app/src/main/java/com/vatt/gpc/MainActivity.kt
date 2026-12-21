@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -293,14 +294,14 @@ private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
 @Composable
 private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
     Text(
-        "Xin chào!",
+        stringResource(R.string.home_title),
         color = MainTextColor,
         fontSize = 26.sp,
         fontWeight = FontWeight.Bold
     )
 
     Text(
-        "Chào mừng đến với VATT-GPC",
+        stringResource(R.string.home_subtitle),
         color = SubTextColor,
         fontSize = 14.sp
     )
@@ -317,47 +318,47 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
 
     VattHomeCard(
         "🧠",
-        "AI Studio",
-        "Trung tâm điều phối các bộ não AI"
+        stringResource(R.string.home_ai_studio),
+        stringResource(R.string.home_ai_studio_description)
     ) {
         onOpen(AppScreen.AI_STUDIO)
     }
 
     VattHomeCard(
         "🎨",
-        "Template Studio",
-        "Quản lý và lựa chọn mẫu video"
+        stringResource(R.string.home_template),
+        stringResource(R.string.home_template_description)
     ) {
         onOpen(AppScreen.TEMPLATE_STUDIO)
     }
 
     VattHomeCard(
         "📁",
-        "Dự án của tôi",
-        "Quản lý các dự án video"
+        stringResource(R.string.home_projects),
+        stringResource(R.string.home_projects_description)
     ) {
         onOpen(AppScreen.MY_PROJECTS)
     }
 
     VattHomeCard(
         "✏️",
-        "Chỉnh sửa phụ đề",
-        "Thêm, sửa, xóa và kiểm tra phụ đề SRT"
+        stringResource(R.string.home_subtitle_editor),
+        stringResource(R.string.home_subtitle_description)
     ) {
         onOpen(AppScreen.SUBTITLE_EDITOR)
     }
     VattHomeCard(
         "🤖",
-        "AI Auto Edit",
-        "Phân tích âm thanh, cắt khoảng lặng và xuất 1080p",
+        stringResource(R.string.home_auto_edit),
+        stringResource(R.string.home_auto_edit_description),
         highlight = true
     ) {
         onOpen(AppScreen.AUTO_EDIT)
     }
         VattHomeCard(
             "🌐",
-            "Ngôn ngữ",
-            "Chọn ngôn ngữ hiển thị của ứng dụng"
+            stringResource(R.string.settings_language),
+            stringResource(R.string.settings_language_description)
         ) {
             onOpen(AppScreen.LANGUAGE)
         }
