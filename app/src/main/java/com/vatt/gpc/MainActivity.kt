@@ -38,6 +38,7 @@ import com.vatt.gpc.ui.autoedit.AutoEditScreen
 import com.vatt.gpc.ui.components.VattHomeCard
 import com.vatt.gpc.ui.theme.VattGpcTheme
 import com.vatt.gpc.ui.ai.AiStudioScreen
+import com.vatt.gpc.ui.template.TemplateStudioScreen
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
@@ -216,6 +217,11 @@ private fun VattGpcApp() {
             )
         } else if (currentScreen == AppScreen.AI_STUDIO) {
             AiStudioScreen(
+                onBack = { currentScreen = AppScreen.HOME },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (currentScreen == AppScreen.TEMPLATE_STUDIO) {
+            TemplateStudioScreen(
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
             )
