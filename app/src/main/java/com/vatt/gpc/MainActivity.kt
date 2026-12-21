@@ -180,7 +180,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             VattGpcTheme {
-                VattGpcApp(onLanguageSelected = { recreate() })
+                Box(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                    VattGpcApp(onLanguageSelected = { recreate() })
+                }
             }
         }
     }
