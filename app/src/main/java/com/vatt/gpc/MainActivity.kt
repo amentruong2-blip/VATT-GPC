@@ -40,6 +40,8 @@ import com.vatt.gpc.ui.theme.VattGpcTheme
 import com.vatt.gpc.ui.ai.AiStudioScreen
 import com.vatt.gpc.ui.template.TemplateStudioScreen
 import com.vatt.gpc.ui.projects.MyProjectsScreen
+import com.vatt.gpc.core.i18n.LanguagePreferences
+import com.vatt.gpc.ui.settings.LanguageSelectorScreen
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
@@ -168,12 +170,16 @@ private fun formatSize(size: Long): String {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LanguagePreferences(newBase).applyLocale(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
             VattGpcTheme {
-                VattGpcApp()
+                VattGpcApp(onLanguageSelected = { recreate() })
             }
         }
     }
@@ -186,11 +192,12 @@ private enum class AppScreen {
     TEMPLATE_STUDIO,
     MY_PROJECTS,
     SUBTITLE_EDITOR,
-    AUTO_EDIT
+    AUTO_EDIT,
+    LANGUAGE
 }
 
 @Composable
-private fun VattGpcApp() {
+private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
     var currentScreen by remember {
         mutableStateOf(AppScreen.HOME)
     }
@@ -238,7 +245,13 @@ private fun VattGpcApp() {
                 },
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
+        } else if (currentScreen == AppScreen.LANGUAGE) {
+                LanguageSelectorScreen(
+                    onBack = { currentScreen = AppScreen.HOME },
+                    onLanguageSelected = { onLanguageSelected() },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -341,6 +354,13 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
     ) {
         onOpen(AppScreen.AUTO_EDIT)
     }
+        VattHomeCard(
+            "🌐",
+            "Ngôn ngữ",
+            "Chọn ngôn ngữ hiển thị của ứng dụng"
+        ) {
+            onOpen(AppScreen.LANGUAGE)
+        }
 }
 
 @Composable
