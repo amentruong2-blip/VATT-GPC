@@ -117,7 +117,7 @@ fun LanguageSelectorScreen(
                             fontSize = 14.sp
                         )
                         Text(
-                            text = stringResource(R.string.asr_title) + ": " +
+                            text = stringResource(R.string.auto_edit_asr_language) + ": " +
                                 (language.asrPackId
                                     ?: stringResource(R.string.ai_studio_model_not_installed)),
                             color = if (isSelected) VattTextPrimary else VattTextSecondary,
