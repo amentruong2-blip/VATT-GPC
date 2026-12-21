@@ -35,6 +35,8 @@ import java.util.Locale
 import com.vatt.gpc.model.SubtitleEditorState
 import com.vatt.gpc.ui.subtitle.SubtitleEditorRoute
 import com.vatt.gpc.ui.autoedit.AutoEditScreen
+import com.vatt.gpc.ui.components.VattHomeCard
+import com.vatt.gpc.ui.theme.VattGpcTheme
 
 private val BackgroundColor = Color(0xFF101522)
 private val CardColor = Color(0xFF202A3B)
@@ -167,7 +169,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme {
+            VattGpcTheme {
                 VattGpcApp()
             }
         }
@@ -267,7 +269,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    HomeCard(
+    VattHomeCard(
         "🎬",
         "Tạo video tự động",
         "Trung tâm tự động dựng video"
@@ -275,7 +277,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         onOpen(AppScreen.AUTO_VIDEO)
     }
 
-    HomeCard(
+    VattHomeCard(
         "🧠",
         "AI Studio",
         "Trung tâm điều phối các bộ não AI"
@@ -283,7 +285,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         onOpen(AppScreen.AI_STUDIO)
     }
 
-    HomeCard(
+    VattHomeCard(
         "🎨",
         "Template Studio",
         "Quản lý và lựa chọn mẫu video"
@@ -291,7 +293,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         onOpen(AppScreen.TEMPLATE_STUDIO)
     }
 
-    HomeCard(
+    VattHomeCard(
         "📁",
         "Dự án của tôi",
         "Quản lý các dự án video"
@@ -299,17 +301,18 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         onOpen(AppScreen.MY_PROJECTS)
     }
 
-    HomeCard(
+    VattHomeCard(
         "✏️",
         "Chỉnh sửa phụ đề",
         "Thêm, sửa, xóa và kiểm tra phụ đề SRT"
     ) {
         onOpen(AppScreen.SUBTITLE_EDITOR)
     }
-    HomeCard(
+    VattHomeCard(
         "🤖",
         "AI Auto Edit",
-        "Phân tích âm thanh, cắt khoảng lặng và xuất 1080p"
+        "Phân tích âm thanh, cắt khoảng lặng và xuất 1080p",
+        highlight = true
     ) {
         onOpen(AppScreen.AUTO_EDIT)
     }
