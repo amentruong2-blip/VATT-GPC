@@ -14,7 +14,7 @@ val sherpaOnnxAarFile = layout.projectDirectory
 val sherpaOnnxAarUrl =
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar"
 val sherpaOnnxAarSha256 =
-    "0a8a733aaeec4da28f0a22375606ee1c7d8b9c7125babd707a9a0d4e3a3975087"
+    "0a8a733aaeec4da28f0a22375606ee1c7d8b9c7125babd707a9a0d4e3a397508"
 
 fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
