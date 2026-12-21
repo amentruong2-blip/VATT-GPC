@@ -91,7 +91,7 @@ class AsrModelManager(private val filesDir: File) {
      * Tải archive tar.bz2 của descriptor qua HTTPS, giới hạn 200 MB, rồi cài model.
      * Nếu archiveSha256 khác null thì bắt buộc khớp; nếu null thì bỏ qua xác thực
      * và ghi rõ checksumStatus=unverified-null trong marker.
-     * onProgress nhận phần trăm tải từ 0 đến 100 khi máy chủ cho biết dung lượng.
+     * onProgress nhận 0-100 khi tải và 101-200 khi giải nén theo byte đã ghi.
      */
     fun install(
         descriptor: AsrModelDescriptor,
@@ -170,7 +170,9 @@ class AsrModelManager(private val filesDir: File) {
             if (!stagingDirectory.mkdirs() && !stagingDirectory.isDirectory) {
                 throw IOException("Không tạo được thư mục cài model ASR.")
             }
-            extractTarBzip2(archiveFile, stagingDirectory, descriptor)
+            onProgress(101)
+            extractTarBzip2(archiveFile, stagingDirectory, descriptor, onProgress)
+            onProgress(200)
             val invalidFiles = descriptor.requiredFiles.filter { fileName ->
                 val file = File(stagingDirectory, fileName)
                 !file.isFile || file.length() <= 0L
@@ -219,12 +221,24 @@ class AsrModelManager(private val filesDir: File) {
     private fun extractTarBzip2(
         archiveFile: File,
         destination: File,
-        descriptor: AsrModelDescriptor
+        descriptor: AsrModelDescriptor,
+        onProgress: (Int) -> Unit = {}
     ) {
         val requiredFiles = descriptor.requiredFiles.toSet()
+        val alternateToRequired = mapOf(
+            "decoder-epoch-12-avg-8.int8.onnx" to "decoder-epoch-12-avg-8.onnx",
+            "decoder-epoch-12-avg-8.onnx" to "decoder-epoch-12-avg-8.int8.onnx"
+        ).filterValues { it in requiredFiles }
+        fun targetName(relativePath: String): String? =
+            if (relativePath in requiredFiles) relativePath
+            else alternateToRequired[relativePath]
+        fun relativePath(entryName: String): String {
+            val normalizedName = entryName.trimStart('/').removePrefix("./")
+            return normalizedName.substringAfter('/', normalizedName)
+        }
+        val seenFiles = mutableListOf<String>()
+        var totalRequiredBytes = 0L
         var entryCount = 0
-        var extractedBytes = 0L
-        val extractedFiles = mutableSetOf<String>()
         TarArchiveInputStream(
             BZip2CompressorInputStream(FileInputStream(archiveFile).buffered())
         ).use { tar ->
@@ -235,10 +249,28 @@ class AsrModelManager(private val filesDir: File) {
                     throw IOException("Archive model ASR có quá nhiều file.")
                 }
                 if (entry.isDirectory) continue
-                val normalizedName = entry.name.trimStart('/').removePrefix("./")
-                val relativePath = normalizedName.substringAfter('/', normalizedName)
-                if (relativePath !in requiredFiles) continue
-                val outputFile = safeChild(destination, relativePath)
+                val relative = relativePath(entry.name)
+                seenFiles += relative
+                if (targetName(relative) != null && entry.size > 0L) {
+                    totalRequiredBytes += entry.size
+                }
+            }
+        }
+        if (entryCount == 0) {
+            throw IOException("Archive tar.bz2 rỗng hoặc không hợp lệ.")
+        }
+        var extractedBytes = 0L
+        var lastProgress = 101
+        val extractedFiles = mutableSetOf<String>()
+        TarArchiveInputStream(
+            BZip2CompressorInputStream(FileInputStream(archiveFile).buffered())
+        ).use { tar ->
+            while (true) {
+                val entry = tar.nextEntry ?: break
+                if (entry.isDirectory) continue
+                val relative = relativePath(entry.name)
+                val target = targetName(relative) ?: continue
+                val outputFile = safeChild(destination, target)
                     ?: throw IOException(
                         "Archive model ASR chứa đường dẫn không an toàn: ${entry.name}"
                     )
@@ -254,21 +286,28 @@ class AsrModelManager(private val filesDir: File) {
                             throw IOException("Model ASR giải nén vượt giới hạn an toàn.")
                         }
                         output.write(buffer, 0, read)
+                        if (totalRequiredBytes > 0L) {
+                            val progress = (101L + extractedBytes * 99L / totalRequiredBytes)
+                                .toInt().coerceIn(101, 200)
+                            if (progress != lastProgress) {
+                                lastProgress = progress
+                                onProgress(progress)
+                            }
+                        }
                     }
                     output.fd.sync()
                 }
-                extractedFiles += relativePath
+                extractedFiles += target
             }
-        }
-        if (entryCount == 0) {
-            throw IOException("Archive tar.bz2 rỗng hoặc không hợp lệ.")
         }
         val missingFiles = requiredFiles - extractedFiles
         if (missingFiles.isNotEmpty()) {
             throw IOException(
-                "Archive model ASR thiếu file bắt buộc: ${missingFiles.joinToString()}"
+                "Archive model ASR thiếu file bắt buộc: ${missingFiles.joinToString()}. " +
+                    "File đã thấy trong archive: ${seenFiles.distinct().joinToString()}"
             )
         }
+        onProgress(200)
     }
 
     /** Tải model qua HTTPS rồi xác thực SHA-256 trước khi giải nén. */
