@@ -1,0 +1,77 @@
+package com.vatt.gpc.ai
+
+import com.vatt.gpc.ai.audio.AudioAnalysisRequest
+import com.vatt.gpc.ai.audio.AudioBrain
+import com.vatt.gpc.ai.core.AiResult
+import com.vatt.gpc.ai.quality.QualityBrain
+import com.vatt.gpc.ai.quality.QualityCheckRequest
+import com.vatt.gpc.model.SubtitleSegment
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.sin
+
+class AiBrainsTest {
+    @Test fun qualityBrain_acceptsValid1080pVideo() {
+        val result = QualityBrain().execute(
+            QualityCheckRequest(
+                videoDurationMs = 10_000L,
+                videoWidth = 1920,
+                videoHeight = 1080,
+                hasAudio = true,
+                subtitles = listOf(SubtitleSegment(id = "one", startMs = 0L, endMs = 2_000L, text = "Xin chào")),
+                expectedWidth = 1920,
+                expectedHeight = 1080
+            )
+        )
+        assertTrue(result is AiResult.Success)
+        val report = (result as AiResult.Success).output
+        assertTrue(report.isPublishable)
+        assertEquals(1, report.subtitleCount)
+    }
+
+    @Test fun qualityBrain_reportsWrongResolutionAndSubtitlePastEnd() {
+        val result = QualityBrain().execute(
+            QualityCheckRequest(
+                videoDurationMs = 5_000L,
+                videoWidth = 1280,
+                videoHeight = 720,
+                hasAudio = false,
+                subtitles = listOf(SubtitleSegment(id = "late", startMs = 4_000L, endMs = 6_000L, text = "Muộn")),
+                expectedWidth = 1920,
+                expectedHeight = 1080
+            )
+        )
+        assertTrue(result is AiResult.Success)
+        val report = (result as AiResult.Success).output
+        assertTrue(report.hasErrors)
+        assertFalse(report.isPublishable)
+    }
+
+    @Test fun audioBrain_detectsSpeechAndSilence() {
+        val sampleRate = 16_000
+        val samples = ShortArray(sampleRate * 2)
+        for (index in 0 until sampleRate) {
+            samples[index] = (sin(2.0 * PI * 440.0 * index / sampleRate) * 12_000.0).toInt().toShort()
+        }
+        val result = AudioBrain().execute(
+            AudioAnalysisRequest(pcm16MonoSamples = samples, sampleRateHz = sampleRate)
+        )
+        assertTrue(result is AiResult.Success)
+        val report = (result as AiResult.Success).output
+        assertEquals(2_000L, report.durationMs)
+        assertTrue(report.speechSegments.isNotEmpty())
+        assertTrue(report.silenceSegments.isNotEmpty())
+        assertTrue(report.rmsDbfs > -40.0)
+        assertTrue(report.peakDbfs > -20.0)
+    }
+
+    @Test fun audioBrain_rejectsEmptyPcm() {
+        val result = AudioBrain().execute(
+            AudioAnalysisRequest(pcm16MonoSamples = ShortArray(0), sampleRateHz = 16_000)
+        )
+        assertTrue(result is AiResult.Failure)
+    }
+}
