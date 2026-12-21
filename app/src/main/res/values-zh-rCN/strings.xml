@@ -127,4 +127,4 @@
     <string name="asr_offline_note">模型下载后，语音识别将在此设备上运行。</string>
     <string name="asr_download_failed">ASR 模型下载失败：%1$s</string>
     <string name="asr_model_size">模型大小：%1$s</string>
-</resources>
+<string name="auto_edit_vision_offline">Vision（离线）</string><string name="auto_edit_online_ai_byok">Online AI（BYOK，需要同意）</string><string name="auto_edit_applied_template">已应用模板：%1$s</string><string name="template_apply_to_auto_edit">将模板应用到 Auto Edit</string><string name="template_use_preset">使用模板：%1$s</string><string name="diagnostics_title">诊断</string><string name="diagnostics_refresh">刷新</string><string name="diagnostics_clear_log">清除日志</string><string name="diagnostics_empty">暂无日志。</string></resources>
