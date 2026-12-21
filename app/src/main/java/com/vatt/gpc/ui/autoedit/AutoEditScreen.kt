@@ -37,7 +37,12 @@ import android.media.MediaMetadataRetriever
 import com.vatt.gpc.data.LocalProjectStore
 import com.vatt.gpc.model.ProjectStatus
 import com.vatt.gpc.model.VideoProject
+import android.os.Handler
+import android.os.Looper
+import com.vatt.gpc.ai.asr.AsrModelManager
+import com.vatt.gpc.ai.asr.VietnameseAsrModel
 import java.io.File
+import java.util.concurrent.Executors
 
 @Composable
 fun AutoEditScreen(
@@ -56,6 +61,62 @@ fun AutoEditScreen(
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Chọn video để AI phân tích và dựng tự động.") }
     var resultPath by remember { mutableStateOf("") }
+    val asrModelManager = remember { AsrModelManager(context.applicationContext) }
+    val asrDescriptor = VietnameseAsrModel.descriptor
+    fun checkAsrModelInstalled(): Boolean {
+        val modelDirectory = asrModelManager.modelDirectory(asrDescriptor)
+        return asrDescriptor.requiredFiles.all { fileName ->
+            val file = File(modelDirectory, fileName)
+            file.isFile && file.length() > 0L
+        }
+    }
+    var isAsrModelInstalled by remember { mutableStateOf(checkAsrModelInstalled()) }
+    var isDownloadingAsrModel by remember { mutableStateOf(false) }
+    var asrDownloadProgress by remember { mutableIntStateOf(0) }
+    var asrModelStatus by remember {
+        mutableStateOf(
+            if (checkAsrModelInstalled()) {
+                "Model ASR tiếng Việt đã cài, sẵn sàng nhận dạng offline."
+            } else {
+                "Model ASR tiếng Việt chưa cài."
+            }
+        )
+    }
+    val asrDownloadExecutor = remember { Executors.newSingleThreadExecutor() }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+
+    fun startAsrModelDownload() {
+        if (isDownloadingAsrModel || isRunning) return
+        isDownloadingAsrModel = true
+        asrDownloadProgress = 0
+        asrModelStatus = "Đang tải model ASR Việt (~77MB)..."
+        asrDownloadExecutor.execute {
+            val result = asrModelManager.install(asrDescriptor) { percent ->
+                mainHandler.post {
+                    asrDownloadProgress = percent
+                    asrModelStatus = "Đang tải model ASR Việt: $percent%"
+                }
+            }
+            mainHandler.post {
+                isDownloadingAsrModel = false
+                isAsrModelInstalled = checkAsrModelInstalled()
+                result.fold(
+                    onSuccess = {
+                        asrDownloadProgress = 100
+                        asrModelStatus = "Đã tải và cài model ASR tiếng Việt thành công."
+                    },
+                    onFailure = { error ->
+                        asrModelStatus = "Lỗi tải model ASR Việt: " +
+                            (error.message ?: error.javaClass.simpleName)
+                    }
+                )
+            }
+        }
+    }
+
+    DisposableEffect(asrDownloadExecutor) {
+        onDispose { asrDownloadExecutor.shutdownNow() }
+    }
 
     DisposableEffect(pipeline) {
         onDispose { pipeline.shutdown() }
@@ -128,6 +189,35 @@ fun AutoEditScreen(
         TextButton(onClick = onBack, enabled = !isRunning) { Text("← Quay lại") }
         Text("AI Auto Edit")
         Text("AI phân tích âm thanh, cắt khoảng lặng dài, lập kế hoạch dựng, kiểm tra chất lượng và xuất 1080p.")
+
+        Text(
+            if (isAsrModelInstalled) {
+                "Model ASR tiếng Việt: ĐÃ CÀI"
+            } else {
+                "Model ASR tiếng Việt: CHƯA CÀI"
+            }
+        )
+        if (isDownloadingAsrModel) {
+            LinearProgressIndicator(
+                progress = { asrDownloadProgress.coerceIn(0, 100) / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("Đang tải model ASR Việt: $asrDownloadProgress%")
+        }
+        OutlinedButton(
+            onClick = { startAsrModelDownload() },
+            enabled = !isDownloadingAsrModel && !isRunning,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                when {
+                    isDownloadingAsrModel -> "ĐANG TẢI MODEL ASR VIỆT... $asrDownloadProgress%"
+                    isAsrModelInstalled -> "Tải lại model ASR Việt (~77MB)"
+                    else -> "Tải model ASR Việt (~77MB)"
+                }
+            )
+        }
+        Text(asrModelStatus)
 
         OutlinedTextField(
             value = title,
@@ -210,7 +300,7 @@ fun AutoEditScreen(
                     }
                 )
             },
-            enabled = selectedVideo != null && !isRunning,
+            enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel,
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (isRunning) "ĐANG AUTO EDIT..." else "AI AUTO EDIT + XUẤT 1080P") }
 
