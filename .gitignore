@@ -33,3 +33,20 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Release signing secrets
+*.p12
+*.pem
+keystore.properties
+release.properties
+.env
+.env.*
+app/release/
+
+
+
+
+
+
+
+
