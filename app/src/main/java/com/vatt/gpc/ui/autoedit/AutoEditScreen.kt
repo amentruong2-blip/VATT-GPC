@@ -37,7 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.vatt.gpc.model.EditAspectRatio
+import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.SubtitleSegment
 import com.vatt.gpc.video.AutoEditPipeline
 import android.media.MediaMetadataRetriever
@@ -55,7 +55,7 @@ import java.util.concurrent.Executors
 fun AutoEditScreen(
     subtitles: List<SubtitleSegment> = emptyList(),
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT
 ) {
     val context = LocalContext.current
     val pipeline = remember { AutoEditPipeline(context.applicationContext) }
@@ -285,7 +285,7 @@ fun AutoEditScreen(
             Text("Thời lượng tiêu đề: " + titleDurationSeconds.toInt() + " giây")
             Slider(value = titleDurationSeconds, onValueChange = { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
         }
-        Row { Text("Vision (offline)"); Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text("Online AI (BYOK, cần consent)"); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
+        Text("Mẫu đang áp dụng: " + appliedTemplate.name); Row { Text("Vision (offline)"); Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text("Online AI (BYOK, cần consent)"); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
         if (backgroundMusicUri != null) {
             Text("Nhạc nền: " + backgroundMusicUri.toString())
             Text("Âm lượng nhạc nền: " + (backgroundMusicVolume * 100).toInt() + "%")
@@ -322,7 +322,7 @@ fun AutoEditScreen(
                     subtitles = subtitles,
                     outputFile = outputFile,
                         backgroundMusicUri = backgroundMusicUri,
-                        backgroundMusicVolume = backgroundMusicVolume, enableVisionAnalysis = enableVision, enableOnlineAi = enableOnlineAi,
+                        backgroundMusicVolume = backgroundMusicVolume, enableVisionAnalysis = enableVision, enableOnlineAi = enableOnlineAi, appliedTemplate = appliedTemplate,
                         titleDurationMs = (titleDurationSeconds * 1_000f).toLong(),
                     onProgress = { message, percent ->
                         status = message
