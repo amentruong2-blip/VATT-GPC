@@ -281,7 +281,7 @@ fun AutoEditScreen(
             ) { Text(if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ Ngang 16:9" else "Ngang 16:9") }
         }
 
-        if (videoTitle.isNotBlank()) {
+        if (title.isNotBlank()) {
             Text("Thời lượng tiêu đề: " + titleDurationSeconds.toInt() + " giây")
             Slider(value = titleDurationSeconds, onValueChange = { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
         }
