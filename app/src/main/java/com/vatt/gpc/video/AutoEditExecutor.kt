@@ -18,6 +18,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbMatrix
+import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -44,6 +45,8 @@ class AutoEditExecutor(
         outputFile: File,
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = DEFAULT_BACKGROUND_MUSIC_VOLUME,
+        titleText: String = "",
+        titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS,
         onProgress: (Int) -> Unit = {},
         onCompleted: (File) -> Unit,
         onError: (String) -> Unit
@@ -72,7 +75,7 @@ class AutoEditExecutor(
                 Presentation.LAYOUT_SCALE_TO_FIT
             )
             var timelineOffsetMs = 0L
-            val editedItems = editPlan.clips.map { clip ->
+            val editedItems = editPlan.clips.mapIndexed { clipIndex, clip ->
                 val clipOutputDurationMs = clip.outputDurationMs
                 require(clipOutputDurationMs > 0L) {
                     "Thời lượng clip không hợp lệ: ${clip.id}"
@@ -215,6 +218,27 @@ class AutoEditExecutor(
         }
     }
 
+    private fun createTitleOverlay(title: String, durationMs: Long): TextOverlay {
+        val safeTitle = title.trim()
+        val safeDurationMs = durationMs.coerceAtLeast(1L)
+        return object : TextOverlay() {
+            override fun getText(presentationTimeUs: Long): SpannableString {
+                val currentTimeMs = presentationTimeUs.coerceAtLeast(0L) / 1_000L
+                val text = if (currentTimeMs < safeDurationMs) safeTitle else ""
+                val styledText = SpannableString(text)
+                if (text.isNotEmpty()) {
+                    styledText.setSpan(ForegroundColorSpan(Color.WHITE), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    styledText.setSpan(BackgroundColorSpan(Color.argb(175, 0, 0, 0)), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    styledText.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                return styledText
+            }
+            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+                return OverlaySettings.Builder().setBackgroundFrameAnchor(0f, 0.72f).setOverlayFrameAnchor(0f, 0f).setScale(1f, 1f).build()
+            }
+        }
+    }
+
     private fun createTimestampFadeEffect(durationMs: Long, fadeDurationMs: Long): RgbMatrix {
         val safeDurationMs = durationMs.coerceAtLeast(1L)
         val safeFadeDurationMs = fadeDurationMs.coerceAtLeast(1L)
@@ -288,5 +312,6 @@ class AutoEditExecutor(
     private companion object {
         const val DEFAULT_FADE_DURATION_MS = 450L
         const val DEFAULT_BACKGROUND_MUSIC_VOLUME = 0.35f
+        const val DEFAULT_TITLE_DURATION_MS = 3_000L
     }
 }
