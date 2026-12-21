@@ -25,7 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextButton;import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -322,7 +322,7 @@ fun AutoEditScreen(
                     subtitles = subtitles,
                     outputFile = outputFile,
                         backgroundMusicUri = backgroundMusicUri,
-                        backgroundMusicVolume = backgroundMusicVolume,
+                        backgroundMusicVolume = backgroundMusicVolume, enableVisionAnalysis = enableVision, enableOnlineAi = enableOnlineAi,
                         titleDurationMs = (titleDurationSeconds * 1_000f).toLong(),
                     onProgress = { message, percent ->
                         status = message
