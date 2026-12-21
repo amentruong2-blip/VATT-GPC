@@ -19,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.Modifier;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -121,10 +121,10 @@ fun AiStudioScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TextButton(onClick = onBack) {
-            Text("← Quay lại", color = VattSecondary)
+            Text("← " + stringResource(R.string.common_back), color = VattSecondary)
         }
         Text(
-            text = "AI Studio",
+            text = stringResource(R.string.home_ai_studio),
             color = VattTextPrimary,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold
