@@ -93,7 +93,7 @@ fun MyProjectsScreen(
                 status = "Đã tải lại danh sách dự án."
                 error = ""
             }) {
-                Text("Tải lại")
+                Text(stringResource(R.string.diagnostics_refresh))
             }
         }
 
@@ -112,7 +112,7 @@ fun MyProjectsScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "Chưa có dự án nào",
+                        text = stringResource(R.string.projects_empty),
                         color = VattTextPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
@@ -178,10 +178,10 @@ fun MyProjectsScreen(
                         renameTarget = null
                         reload()
                     }
-                ) { Text("Lưu") }
+                ) { Text(stringResource(R.string.common_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renameTarget = null }) { Text("Hủy") }
+                TextButton(onClick = { renameTarget = null }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -209,10 +209,10 @@ fun MyProjectsScreen(
                         deleteTarget = null
                         reload()
                     }
-                ) { Text("Xóa") }
+                ) { Text(stringResource(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("Hủy") }
+                TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
