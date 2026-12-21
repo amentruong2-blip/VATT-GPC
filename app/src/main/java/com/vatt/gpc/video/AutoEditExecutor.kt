@@ -1,9 +1,18 @@
 package com.vatt.gpc.video
 
 import android.content.Context
-import android.net.Uri
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -14,9 +23,13 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.vatt.gpc.ai.render.RenderPlan
 import com.vatt.gpc.model.EditPlan
+import com.vatt.gpc.model.SubtitleSegment
 import java.io.File
 
-class AutoEditExecutor(private val context: Context) {
+@OptIn(UnstableApi::class)
+class AutoEditExecutor(
+    private val context: Context
+) {
     private var transformer: Transformer? = null
 
     fun export(
@@ -27,17 +40,57 @@ class AutoEditExecutor(private val context: Context) {
         onCompleted: (File) -> Unit,
         onError: (String) -> Unit
     ) {
+        if (transformer != null) {
+            onError("Một tiến trình xuất video đang chạy.")
+            return
+        }
         try {
-            outputFile.parentFile?.mkdirs()
+            require(editPlan.clips.isNotEmpty()) { "Không có clip để xuất." }
+            require(renderPlan.outputWidth > 0 && renderPlan.outputHeight > 0) {
+                "Kích thước video xuất không hợp lệ."
+            }
+            val validationIssues = editPlan.validate()
+            require(validationIssues.isEmpty()) {
+                validationIssues.joinToString("\n")
+            }
+            outputFile.parentFile?.let { parent ->
+                if (!parent.exists() && !parent.mkdirs()) {
+                    throw IllegalStateException("Không thể tạo thư mục xuất video.")
+                }
+            }
             val presentation = Presentation.createForWidthAndHeight(
                 renderPlan.outputWidth,
                 renderPlan.outputHeight,
                 Presentation.LAYOUT_SCALE_TO_FIT
             )
-            val effects = Effects(emptyList(), listOf(presentation))
+            var timelineOffsetMs = 0L
             val editedItems = editPlan.clips.map { clip ->
+                val clipOutputDurationMs = clip.outputDurationMs
+                require(clipOutputDurationMs > 0L) {
+                    "Thời lượng clip không hợp lệ: ${clip.id}"
+                }
+                val clipStartMs = timelineOffsetMs
+                val clipEndMs = clipStartMs + clipOutputDurationMs
+                val clipSubtitles = editPlan.subtitles
+                    .filter { subtitle ->
+                        subtitle.endMs > clipStartMs && subtitle.startMs < clipEndMs
+                    }
+                    .mapNotNull { subtitle ->
+                        val intersectStartMs = maxOf(subtitle.startMs, clipStartMs)
+                        val intersectEndMs = minOf(subtitle.endMs, clipEndMs)
+                        if (intersectEndMs <= intersectStartMs) {
+                            null
+                        } else {
+                            SubtitleSegment(
+                                id = subtitle.id,
+                                startMs = intersectStartMs - clipStartMs,
+                                endMs = intersectEndMs - clipStartMs,
+                                text = subtitle.text
+                            )
+                        }
+                    }
                 val mediaItem = MediaItem.Builder()
-                    .setUri(Uri.parse(clip.sourceUri))
+                    .setUri(clip.sourceUri)
                     .setClippingConfiguration(
                         MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(clip.startMs)
@@ -45,26 +98,46 @@ class AutoEditExecutor(private val context: Context) {
                             .build()
                     )
                     .build()
-                EditedMediaItem.Builder(mediaItem)
+                val videoEffects = mutableListOf(presentation)
+                if (clipSubtitles.isNotEmpty()) {
+                    videoEffects += OverlayEffect(
+                        listOf(createTimedSubtitleOverlay(clipSubtitles))
+                    )
+                }
+                val effects = Effects(emptyList(), videoEffects)
+                val editedItem = EditedMediaItem.Builder(mediaItem)
                     .setEffects(effects)
                     .build()
+                timelineOffsetMs = clipEndMs
+                editedItem
             }
             val sequence = EditedMediaItemSequence.Builder(editedItems).build()
             val composition = Composition.Builder(sequence).build()
             val createdTransformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
-                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    override fun onCompleted(
+                        composition: Composition,
+                        exportResult: ExportResult
+                    ) {
                         transformer = null
+                        if (!outputFile.isFile || outputFile.length() <= 0L) {
+                            onError("Media3 báo hoàn tất nhưng file xuất không hợp lệ.")
+                            return
+                        }
                         onProgress(100)
                         onCompleted(outputFile)
                     }
+
                     override fun onError(
                         composition: Composition,
                         exportResult: ExportResult,
                         exportException: ExportException
                     ) {
                         transformer = null
-                        onError(exportException.message ?: exportException.javaClass.simpleName)
+                        onError(
+                            exportException.message
+                                ?: exportException.javaClass.simpleName
+                        )
                     }
                 })
                 .build()
@@ -76,10 +149,54 @@ class AutoEditExecutor(private val context: Context) {
         }
     }
 
+    private fun createTimedSubtitleOverlay(
+        subtitles: List<SubtitleSegment>
+    ): TextOverlay {
+        val orderedSubtitles = subtitles
+            .filter { it.endMs > it.startMs && it.text.isNotBlank() }
+            .sortedBy { it.startMs }
+        return object : TextOverlay() {
+            override fun getText(presentationTimeUs: Long): SpannableString {
+                val currentTimeMs = presentationTimeUs / 1_000L
+                val activeSubtitle = orderedSubtitles.firstOrNull { subtitle ->
+                    currentTimeMs >= subtitle.startMs &&
+                        currentTimeMs < subtitle.endMs
+                } ?: return SpannableString("")
+                val text = activeSubtitle.text.trim()
+                val styledText = SpannableString(text)
+                if (text.isNotEmpty()) {
+                    styledText.setSpan(
+                        ForegroundColorSpan(Color.WHITE),
+                        0,
+                        text.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    styledText.setSpan(
+                        BackgroundColorSpan(Color.argb(175, 0, 0, 0)),
+                        0,
+                        text.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    styledText.setSpan(
+                        StyleSpan(Typeface.BOLD),
+                        0,
+                        text.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                return styledText
+            }
+        }
+    }
+
     fun progressPercent(): Int {
         val holder = ProgressHolder()
         val state = transformer?.getProgress(holder) ?: return 0
-        return if (state == Transformer.PROGRESS_STATE_AVAILABLE) holder.progress.coerceIn(0, 100) else 0
+        return if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
+            holder.progress.coerceIn(0, 100)
+        } else {
+            0
+        }
     }
 
     fun cancel() {
