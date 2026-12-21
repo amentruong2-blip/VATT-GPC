@@ -98,7 +98,7 @@ class AutoEditExecutor(
                             .build()
                     )
                     .build()
-                val videoEffects = mutableListOf(presentation)
+                val videoEffects = mutableListOf<androidx.media3.common.Effect>(presentation)
                 if (clipSubtitles.isNotEmpty()) {
                     videoEffects += OverlayEffect(
                         listOf(createTimedSubtitleOverlay(clipSubtitles))
