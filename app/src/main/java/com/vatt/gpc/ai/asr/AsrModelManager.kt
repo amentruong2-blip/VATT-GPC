@@ -2,6 +2,7 @@ package com.vatt.gpc.ai.asr
 
 import android.content.Context
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
@@ -10,6 +11,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 
 /**
  * Manifest của một gói model ASR tải riêng.
@@ -80,6 +83,193 @@ class AsrModelManager(private val filesDir: File) {
 
     fun isInstalled(manifest: AsrModelManifest): Boolean =
         status(manifest) is AsrModelStatus.Installed
+
+    fun modelDirectory(descriptor: AsrModelDescriptor): File =
+        File(filesDir, "models/asr/${descriptor.id}")
+
+    /**
+     * Tải archive tar.bz2 của descriptor qua HTTPS, giới hạn 200 MB, rồi cài model.
+     * Nếu archiveSha256 khác null thì bắt buộc khớp; nếu null thì bỏ qua xác thực
+     * và ghi rõ checksumStatus=unverified-null trong marker.
+     * onProgress nhận phần trăm tải từ 0 đến 100 khi máy chủ cho biết dung lượng.
+     */
+    fun install(
+        descriptor: AsrModelDescriptor,
+        onProgress: (Int) -> Unit = {}
+    ): Result<File> {
+        var connection: HttpURLConnection? = null
+        val targetDirectory = modelDirectory(descriptor)
+        val parentDirectory = targetDirectory.parentFile
+            ?: return Result.failure(IOException("Không xác định được thư mục model ASR."))
+        val stagingDirectory = File(parentDirectory, ".${descriptor.id}.installing")
+        val archiveFile = File(parentDirectory, ".${descriptor.id}.tar.bz2.download")
+        return try {
+            val url = URL(descriptor.archiveUrl)
+            require(url.protocol.equals("https", ignoreCase = true)) {
+                "Chỉ tải model ASR qua HTTPS."
+            }
+            if (!parentDirectory.exists() && !parentDirectory.mkdirs()) {
+                throw IOException("Không tạo được thư mục chứa model ASR.")
+            }
+            stagingDirectory.deleteRecursively()
+            archiveFile.delete()
+            val openedConnection = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = true
+                setRequestProperty("Accept", "application/x-bzip2, application/octet-stream")
+            }
+            connection = openedConnection
+            if (openedConnection.responseCode !in 200..299) {
+                throw IOException("Tải model ASR thất bại: HTTP ${openedConnection.responseCode}")
+            }
+            if (!openedConnection.url.protocol.equals("https", ignoreCase = true)) {
+                throw IOException("Máy chủ chuyển hướng tải model ASR sang kết nối không phải HTTPS.")
+            }
+            val totalBytes = openedConnection.contentLengthLong
+            if (totalBytes > MAX_ARCHIVE_BYTES) {
+                throw IOException("Archive model ASR vượt giới hạn 200 MB.")
+            }
+            var downloadedBytes = 0L
+            var lastProgress = -1
+            openedConnection.inputStream.buffered().use { input ->
+                FileOutputStream(archiveFile).use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        if (read == 0) continue
+                        downloadedBytes += read
+                        if (downloadedBytes > MAX_ARCHIVE_BYTES) {
+                            throw IOException("Archive model ASR vượt giới hạn 200 MB.")
+                        }
+                        output.write(buffer, 0, read)
+                        if (totalBytes > 0L) {
+                            val progress = ((downloadedBytes * 100L) / totalBytes)
+                                .toInt().coerceIn(0, 100)
+                            if (progress != lastProgress) {
+                                lastProgress = progress
+                                onProgress(progress)
+                            }
+                        }
+                    }
+                    output.fd.sync()
+                }
+            }
+            if (totalBytes > 0L && downloadedBytes != totalBytes) {
+                throw IOException("Archive model ASR tải chưa đủ dung lượng.")
+            }
+            onProgress(100)
+            val actualSha256 = sha256(archiveFile)
+            val expectedSha256 = descriptor.archiveSha256
+            if (expectedSha256 != null &&
+                !actualSha256.equals(expectedSha256, ignoreCase = true)
+            ) {
+                throw IOException("SHA-256 archive model ASR không khớp với descriptor.")
+            }
+            if (!stagingDirectory.mkdirs() && !stagingDirectory.isDirectory) {
+                throw IOException("Không tạo được thư mục cài model ASR.")
+            }
+            extractTarBzip2(archiveFile, stagingDirectory, descriptor)
+            val invalidFiles = descriptor.requiredFiles.filter { fileName ->
+                val file = File(stagingDirectory, fileName)
+                !file.isFile || file.length() <= 0L
+            }
+            if (invalidFiles.isNotEmpty()) {
+                throw IOException(
+                    "Model ASR thiếu file hoặc file rỗng: ${invalidFiles.joinToString()}"
+                )
+            }
+            File(stagingDirectory, DESCRIPTOR_MARKER_FILE).writeText(
+                buildString {
+                    appendLine("id=${descriptor.id}")
+                    appendLine("version=${descriptor.id}")
+                    appendLine("displayName=${descriptor.displayName}")
+                    appendLine("languageTag=${descriptor.languageTag}")
+                    appendLine("archiveUrl=${descriptor.archiveUrl}")
+                    appendLine("licenseId=${descriptor.licenseId}")
+                    appendLine("licenseUrl=${descriptor.licenseUrl}")
+                    appendLine("archiveSha256=${expectedSha256 ?: "unverified"}")
+                    appendLine("downloadedArchiveSha256=$actualSha256")
+                    appendLine(
+                        "checksumStatus=" +
+                            if (expectedSha256 == null) "unverified-null" else "verified"
+                    )
+                    appendLine("sampleRate=${descriptor.sampleRate}")
+                    appendLine("quantized=${descriptor.quantized}")
+                },
+                Charsets.UTF_8
+            )
+            if (targetDirectory.exists() && !targetDirectory.deleteRecursively()) {
+                throw IOException("Không thay thế được model ASR cũ.")
+            }
+            if (!stagingDirectory.renameTo(targetDirectory)) {
+                throw IOException("Không hoàn tất cài đặt model ASR.")
+            }
+            Result.success(targetDirectory)
+        } catch (error: Exception) {
+            stagingDirectory.deleteRecursively()
+            Result.failure(error)
+        } finally {
+            archiveFile.delete()
+            connection?.disconnect()
+        }
+    }
+
+    private fun extractTarBzip2(
+        archiveFile: File,
+        destination: File,
+        descriptor: AsrModelDescriptor
+    ) {
+        val requiredFiles = descriptor.requiredFiles.toSet()
+        var entryCount = 0
+        var extractedBytes = 0L
+        val extractedFiles = mutableSetOf<String>()
+        TarArchiveInputStream(
+            BZip2CompressorInputStream(FileInputStream(archiveFile).buffered())
+        ).use { tar ->
+            while (true) {
+                val entry = tar.nextEntry ?: break
+                entryCount++
+                if (entryCount > MAX_ZIP_ENTRIES) {
+                    throw IOException("Archive model ASR có quá nhiều file.")
+                }
+                if (entry.isDirectory) continue
+                val normalizedName = entry.name.trimStart('/').removePrefix("./")
+                val relativePath = normalizedName.substringAfter('/', normalizedName)
+                if (relativePath !in requiredFiles) continue
+                val outputFile = safeChild(destination, relativePath)
+                    ?: throw IOException(
+                        "Archive model ASR chứa đường dẫn không an toàn: ${entry.name}"
+                    )
+                outputFile.parentFile?.mkdirs()
+                FileOutputStream(outputFile).use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        val read = tar.read(buffer)
+                        if (read < 0) break
+                        if (read == 0) continue
+                        extractedBytes += read
+                        if (extractedBytes > MIN_MAX_UNCOMPRESSED_BYTES) {
+                            throw IOException("Model ASR giải nén vượt giới hạn an toàn.")
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                    output.fd.sync()
+                }
+                extractedFiles += relativePath
+            }
+        }
+        if (entryCount == 0) {
+            throw IOException("Archive tar.bz2 rỗng hoặc không hợp lệ.")
+        }
+        val missingFiles = requiredFiles - extractedFiles
+        if (missingFiles.isNotEmpty()) {
+            throw IOException(
+                "Archive model ASR thiếu file bắt buộc: ${missingFiles.joinToString()}"
+            )
+        }
+    }
 
     /** Tải model qua HTTPS rồi xác thực SHA-256 trước khi giải nén. */
     fun download(
@@ -261,6 +451,8 @@ class AsrModelManager(private val filesDir: File) {
 
     private companion object {
         const val MARKER_FILE = ".vatt-asr-sha256"
+        const val DESCRIPTOR_MARKER_FILE = ".vatt-asr-model.properties"
+        const val MAX_ARCHIVE_BYTES = 200L * 1024L * 1024L
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 30_000
         const val MAX_ZIP_ENTRIES = 10_000
