@@ -127,4 +127,4 @@
     <string name="asr_offline_note">モデルをダウンロードすると、音声認識はこのデバイス上で実行されます。</string>
     <string name="asr_download_failed">ASR モデルのダウンロードに失敗しました：%1$s</string>
     <string name="asr_model_size">モデルサイズ：%1$s</string>
-</resources>
+<string name="auto_edit_vision_offline">Vision（オフライン）</string><string name="auto_edit_online_ai_byok">オンライン AI（BYOK、同意が必要）</string><string name="auto_edit_applied_template">適用中のテンプレート：%1$s</string><string name="template_apply_to_auto_edit">テンプレートを自動編集に適用</string><string name="template_use_preset">テンプレートを使用：%1$s</string><string name="diagnostics_title">診断</string><string name="diagnostics_refresh">更新</string><string name="diagnostics_clear_log">ログを消去</string><string name="diagnostics_empty">ログはまだありません。</string></resources>
