@@ -1,0 +1,287 @@
+package com.vatt.gpc.ui.template
+
+import android.content.Intent
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vatt.gpc.ai.core.AiResult
+import com.vatt.gpc.ai.template.TemplateBrain
+import com.vatt.gpc.ai.template.TemplateRecommendationReport
+import com.vatt.gpc.ai.template.TemplateRecommendationRequest
+import com.vatt.gpc.ui.theme.VattBackground
+import com.vatt.gpc.ui.theme.VattCard
+import com.vatt.gpc.ui.theme.VattError
+import com.vatt.gpc.ui.theme.VattPrimary
+import com.vatt.gpc.ui.theme.VattSecondary
+import com.vatt.gpc.ui.theme.VattSuccess
+import com.vatt.gpc.ui.theme.VattTextPrimary
+import com.vatt.gpc.ui.theme.VattTextSecondary
+import com.vatt.gpc.ui.theme.VattWarning
+
+@Composable
+fun TemplateStudioScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val templateBrain = remember { TemplateBrain() }
+    var selectedVideo by remember { mutableStateOf<Uri?>(null) }
+    var videoWidth by remember { mutableIntStateOf(0) }
+    var videoHeight by remember { mutableIntStateOf(0) }
+    var durationMs by remember { mutableLongStateOf(0L) }
+    var speechRatio by remember { mutableFloatStateOf(0.5f) }
+    var sceneCountText by remember { mutableStateOf("1") }
+    var hasSubtitles by remember { mutableStateOf(false) }
+    var report by remember { mutableStateOf<TemplateRecommendationReport?>(null) }
+    var status by remember { mutableStateOf("Chọn video để đọc metadata và phân tích mẫu dựng.") }
+    var error by remember { mutableStateOf("") }
+
+    val videoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (_: Exception) {
+        }
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                ?.toIntOrNull() ?: 0
+            val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                ?.toIntOrNull() ?: 0
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
+            val rotated = rotation == 90 || rotation == 270
+            selectedVideo = uri
+            videoWidth = if (rotated) height else width
+            videoHeight = if (rotated) width else height
+            durationMs = duration
+            report = null
+            error = ""
+            status = if (videoWidth > 0 && videoHeight > 0 && durationMs > 0L) {
+                "Đã đọc metadata: ${videoWidth}x${videoHeight}, ${durationMs / 1000}s."
+            } else {
+                "Không đọc đủ metadata video (kích thước/thời lượng)."
+            }
+        } catch (exception: Exception) {
+            error = "Lỗi đọc metadata: ${exception.message ?: exception.javaClass.simpleName}"
+        } finally {
+            retriever.release()
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(VattBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← Quay lại", color = VattSecondary)
+        }
+        Text(
+            text = "Template Studio",
+            color = VattTextPrimary,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "TemplateBrain rule-based đề xuất mẫu dựng theo metadata thật của video.",
+            color = VattTextSecondary,
+            fontSize = 14.sp
+        )
+
+        Button(
+            onClick = { videoPicker.launch(arrayOf("video/*")) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (selectedVideo == null) "Chọn video" else "Chọn video khác")
+        }
+        Text(status, color = VattTextSecondary, fontSize = 14.sp)
+        if (selectedVideo != null && videoWidth > 0) {
+            Text(
+                text = "Video: ${videoWidth}x${videoHeight} · ${durationMs / 1000}s",
+                color = VattTextPrimary,
+                fontSize = 14.sp
+            )
+        }
+
+        Text(
+            text = "Tỉ lệ lời thoại: ${(speechRatio * 100).toInt()}%",
+            color = VattTextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Slider(
+            value = speechRatio,
+            onValueChange = { speechRatio = it },
+            valueRange = 0f..1f,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = sceneCountText,
+            onValueChange = { sceneCountText = it.filter { char -> char.isDigit() } },
+            label = { Text("Số cảnh (sceneCount)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = hasSubtitles,
+                onCheckedChange = { hasSubtitles = it }
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("Video đã có phụ đề", color = VattTextPrimary, fontSize = 15.sp)
+        }
+
+        Button(
+            onClick = {
+                val sceneCount = sceneCountText.toIntOrNull()
+                when {
+                    selectedVideo == null || videoWidth <= 0 || videoHeight <= 0 || durationMs <= 0L -> {
+                        error = "Hãy chọn video đọc được metadata trước."
+                        report = null
+                    }
+                    sceneCount == null -> {
+                        error = "Số cảnh phải là số nguyên không âm."
+                        report = null
+                    }
+                    else -> {
+                        error = ""
+                        when (val result = templateBrain.execute(
+                            TemplateRecommendationRequest(
+                                videoWidth = videoWidth,
+                                videoHeight = videoHeight,
+                                durationMs = durationMs,
+                                speechRatio = speechRatio.toDouble(),
+                                sceneCount = sceneCount,
+                                hasSubtitles = hasSubtitles
+                            )
+                        )) {
+                            is AiResult.Success -> {
+                                report = result.output
+                                status = "Phân tích template hoàn tất."
+                            }
+                            is AiResult.Failure -> {
+                                report = null
+                                error = "Lỗi TemplateBrain: ${result.error.message}"
+                            }
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Phân tích template")
+        }
+
+        if (error.isNotBlank()) {
+            Text(error, color = VattError, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+
+        report?.let { result ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = VattCard)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = result.name,
+                        color = VattTextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("Template: ${result.templateId}", color = VattSecondary, fontSize = 14.sp)
+                    Text(
+                        text = "Khung hình: ${result.aspectRatio} · Xuất ${result.outputWidth}x${result.outputHeight}",
+                        color = VattTextPrimary,
+                        fontSize = 14.sp
+                    )
+                    Text("Kiểu phụ đề: ${result.subtitleStyle}", color = VattTextPrimary, fontSize = 14.sp)
+                    Text("Chuyển cảnh: ${result.transitionStyle}", color = VattTextPrimary, fontSize = 14.sp)
+                    Text("Nhạc nền: ${result.musicMood}", color = VattTextPrimary, fontSize = 14.sp)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Lý do",
+                        color = VattPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    result.reasons.forEach { reason ->
+                        Text("• $reason", color = VattTextSecondary, fontSize = 14.sp)
+                    }
+                    if (result.warnings.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Cảnh báo",
+                            color = VattWarning,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        result.warnings.forEach { warning ->
+                            Text("• $warning", color = VattWarning, fontSize = 14.sp)
+                        }
+                    } else {
+                        Text(
+                            text = "Không có cảnh báo.",
+                            color = VattSuccess,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
