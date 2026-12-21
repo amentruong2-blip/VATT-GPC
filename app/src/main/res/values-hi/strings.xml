@@ -127,4 +127,4 @@
     <string name="asr_offline_note">मॉडल डाउनलोड होने के बाद वाक् पहचान इसी डिवाइस पर चलती है।</string>
     <string name="asr_download_failed">ASR मॉडल डाउनलोड विफल: %1$s</string>
     <string name="asr_model_size">मॉडल का आकार: %1$s</string>
-</resources>
+<string name="auto_edit_vision_offline">Vision (ऑफ़लाइन)</string><string name="auto_edit_online_ai_byok">Online AI (BYOK, सहमति आवश्यक)</string><string name="auto_edit_applied_template">लागू टेम्पलेट: %1$s</string><string name="template_apply_to_auto_edit">Auto Edit पर टेम्पलेट लागू करें</string><string name="template_use_preset">टेम्पलेट उपयोग करें: %1$s</string><string name="diagnostics_title">निदान</string><string name="diagnostics_refresh">ताज़ा करें</string><string name="diagnostics_clear_log">लॉग साफ़ करें</string><string name="diagnostics_empty">अभी कोई लॉग नहीं।</string></resources>
