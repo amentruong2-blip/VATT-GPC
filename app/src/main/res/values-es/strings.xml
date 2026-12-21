@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VATT-GPC</string>
+
+    <string name="common_back">Atrás</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_delete">Eliminar</string>
+    <string name="common_rename">Cambiar nombre</string>
+    <string name="common_duplicate">Duplicar</string>
+    <string name="common_open">Abrir</string>
+    <string name="common_save">Guardar</string>
+    <string name="common_retry">Reintentar</string>
+    <string name="common_loading">Cargando…</string>
+    <string name="common_error">Algo salió mal.</string>
+    <string name="common_reload">Recargar</string>
+
+    <string name="home_title">VATT-GPC</string>
+    <string name="home_subtitle">Crea y edita videos con herramientas de IA en el dispositivo.</string>
+    <string name="home_auto_edit">Edición automática con IA</string>
+    <string name="home_auto_edit_description">Analiza el audio, elimina silencios largos y exporta en 1080p.</string>
+    <string name="home_ai_studio">Estudio de IA</string>
+    <string name="home_ai_studio_description">Consulta el estado real de cada motor de IA.</string>
+    <string name="home_template">Plantillas</string>
+    <string name="home_template_description">Recibe una recomendación de plantilla a partir de tu video.</string>
+    <string name="home_projects">Mis proyectos</string>
+    <string name="home_projects_description">Abre y gestiona los proyectos guardados en este dispositivo.</string>
+    <string name="home_subtitle_editor">Editor de subtítulos</string>
+    <string name="home_subtitle_description">Añade, edita, elimina y valida subtítulos SRT.</string>
+    <string name="home_settings">Ajustes</string>
+    <string name="home_settings_description">Idioma, modelos sin conexión y preferencias de la aplicación.</string>
+
+    <string name="auto_edit_title">Edición automática con IA</string>
+    <string name="auto_edit_description">La IA analiza el audio, elimina silencios largos, crea un plan de edición, comprueba la calidad y exporta en 1080p.</string>
+    <string name="auto_edit_project_title">Título del proyecto</string>
+    <string name="auto_edit_choose_video">Elegir video</string>
+    <string name="auto_edit_choose_other_video">Elegir otro video</string>
+    <string name="auto_edit_portrait">Vertical 9:16</string>
+    <string name="auto_edit_landscape">Horizontal 16:9</string>
+    <string name="auto_edit_start">Edición automática con IA + Exportar 1080p</string>
+    <string name="auto_edit_running">Editando automáticamente…</string>
+    <string name="auto_edit_cancel">Cancelar edición automática</string>
+    <string name="auto_edit_choose_status">Elige un video para el análisis con IA y la edición automática.</string>
+    <string name="auto_edit_selected_status">Video seleccionado. Toca Edición automática para empezar.</string>
+    <string name="auto_edit_completed">Edición automática completada.</string>
+    <string name="auto_edit_export_file">Archivo exportado</string>
+    <string name="auto_edit_subtitles_attached">Subtítulos adjuntos: %1$d segmentos</string>
+    <string name="auto_edit_error">Error en la edición automática: %1$s</string>
+    <string name="auto_edit_project_saved">Proyecto guardado.</string>
+    <string name="auto_edit_project_save_failed">No se pudo guardar el proyecto. La exportación puede continuar.</string>
+
+    <string name="ai_studio_title">Estudio de IA</string>
+    <string name="ai_studio_subtitle">Estado de la IA híbrida en línea y sin conexión.</string>
+    <string name="ai_studio_hybrid">Híbrido en línea + sin conexión</string>
+    <string name="ai_studio_rule_based_running">Motor basado en reglas en funcionamiento</string>
+    <string name="ai_studio_model_not_installed">Modelo no instalado</string>
+    <string name="ai_studio_online_not_installed">IA en línea no configurada</string>
+    <string name="ai_studio_asr_not_installed">Modelo de reconocimiento de voz no instalado</string>
+    <string name="ai_brain_director">Director</string>
+    <string name="ai_brain_vision">Visión</string>
+    <string name="ai_brain_audio">Audio</string>
+    <string name="ai_brain_script">Guion</string>
+    <string name="ai_brain_subtitle">Subtítulos</string>
+    <string name="ai_brain_template">Plantilla</string>
+    <string name="ai_brain_render">Renderizado</string>
+    <string name="ai_brain_quality">Calidad</string>
+
+    <string name="template_title">Estudio de plantillas</string>
+    <string name="template_description">Analiza un video y recomienda una plantilla de edición adecuada.</string>
+    <string name="template_choose_video">Elegir video</string>
+    <string name="template_analyze">Analizar plantilla</string>
+    <string name="template_speech_ratio">Proporción de voz</string>
+    <string name="template_scene_count">Número de escenas</string>
+    <string name="template_has_subtitles">El video tiene subtítulos</string>
+    <string name="template_recommended">Plantilla recomendada</string>
+    <string name="template_aspect_ratio">Relación de aspecto</string>
+    <string name="template_output_size">Tamaño de salida</string>
+    <string name="template_subtitle_style">Estilo de subtítulos</string>
+    <string name="template_transition_style">Estilo de transición</string>
+    <string name="template_music_mood">Ambiente musical</string>
+    <string name="template_reasons">Por qué esta plantilla</string>
+    <string name="template_warnings">Advertencias</string>
+
+    <string name="projects_title">Mis proyectos</string>
+    <string name="projects_empty">Aún no hay proyectos guardados. Ejecuta la edición automática con IA para crear tu primer proyecto.</string>
+    <string name="projects_open">Abrir proyecto</string>
+    <string name="projects_rename">Cambiar nombre del proyecto</string>
+    <string name="projects_duplicate">Duplicar proyecto</string>
+    <string name="projects_delete">Eliminar proyecto</string>
+    <string name="projects_delete_confirmation">¿Eliminar este proyecto? Esta acción no se puede deshacer.</string>
+    <string name="projects_rename_hint">Nombre del proyecto</string>
+    <string name="projects_updated">Actualizado el %1$s</string>
+    <string name="projects_subtitle_count">%1$d segmentos de subtítulos</string>
+    <string name="projects_resolution">Resolución de exportación: %1$d × %2$d</string>
+
+    <string name="subtitle_title">Editor de subtítulos</string>
+    <string name="subtitle_import">Importar SRT</string>
+    <string name="subtitle_export">Exportar SRT</string>
+    <string name="subtitle_add_segment">Añadir segmento</string>
+    <string name="subtitle_delete_segment">Eliminar segmento</string>
+    <string name="subtitle_duplicate_segment">Duplicar segmento</string>
+    <string name="subtitle_empty">Aún no hay subtítulos. Importa un archivo SRT o añade un segmento.</string>
+    <string name="subtitle_segment">Segmento %1$d</string>
+    <string name="subtitle_start_time">Hora de inicio</string>
+    <string name="subtitle_end_time">Hora de finalización</string>
+    <string name="subtitle_text">Texto del subtítulo</string>
+    <string name="subtitle_validation_warnings">%1$d advertencias de validación de subtítulos</string>
+    <string name="subtitle_imported">Se importaron %1$d segmentos de subtítulos.</string>
+    <string name="subtitle_exported">Se exportaron %1$d segmentos de subtítulos.</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_description">Elige el idioma de visualización de la aplicación.</string>
+    <string name="language_select">Seleccionar idioma</string>
+    <string name="language_current">Idioma actual: %1$s</string>
+    <string name="language_rtl_note">El diseño de derecha a izquierda es compatible con el árabe.</string>
+
+    <string name="asr_title">Reconocimiento de voz sin conexión</string>
+    <string name="asr_status_not_installed">Modelo ASR no instalado</string>
+    <string name="asr_status_downloading">Descargando modelo ASR… %1$d%%</string>
+    <string name="asr_status_installed">Modelo ASR instalado y listo</string>
+    <string name="asr_status_corrupt">El modelo ASR está incompleto o dañado</string>
+    <string name="asr_download_model">Descargar modelo ASR</string>
+    <string name="asr_delete_model">Eliminar modelo ASR</string>
+    <string name="asr_verify_model">Verificar modelo ASR</string>
+    <string name="asr_checksum_failed">La verificación de la suma de comprobación del modelo falló. Descarga el modelo de nuevo.</string>
+    <string name="asr_vietnamese_only">El reconocimiento de voz sin conexión está disponible actualmente para vietnamita.</string>
+    <string name="asr_offline_note">El reconocimiento de voz se ejecuta en este dispositivo después de descargar el modelo.</string>
+    <string name="asr_download_failed">Error al descargar el modelo ASR: %1$s</string>
+    <string name="asr_model_size">Tamaño del modelo: %1$s</string>
+</resources>
