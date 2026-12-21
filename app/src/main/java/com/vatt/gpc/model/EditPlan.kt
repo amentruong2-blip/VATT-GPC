@@ -26,7 +26,7 @@ data class EditPlan(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val clips: List<EditClip>,
-    val subtitles: List<SubtitleSegment> = emptyList(),
+    val subtitles: List<SubtitleSegment> = emptyList(), val motionByClipId: Map<String, ClipMotion> = emptyMap(),
     val aspectRatio: EditAspectRatio = EditAspectRatio.PORTRAIT_9_16,
     val outputWidth: Int = 1080,
     val outputHeight: Int = 1920,
