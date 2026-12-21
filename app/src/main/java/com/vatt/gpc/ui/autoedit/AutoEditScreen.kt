@@ -35,7 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalContext;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
 import androidx.compose.ui.unit.dp
 import com.vatt.gpc.model.EditAspectRatio;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.SubtitleSegment
@@ -285,7 +285,7 @@ fun AutoEditScreen(
             Text("Thời lượng tiêu đề: " + titleDurationSeconds.toInt() + " giây")
             Slider(value = titleDurationSeconds, onValueChange = { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
         }
-        Text("Mẫu đang áp dụng: " + appliedTemplate.name); Row { Text("Vision (offline)"); Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text("Online AI (BYOK, cần consent)"); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
+        Text(stringResource(R.string.auto_edit_applied_template, appliedTemplate.name)); Row { Text(stringResource(R.string.auto_edit_vision_offline)); Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text(stringResource(R.string.auto_edit_online_ai_byok)); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
         if (backgroundMusicUri != null) {
             Text("Nhạc nền: " + backgroundMusicUri.toString())
             Text("Âm lượng nhạc nền: " + (backgroundMusicVolume * 100).toInt() + "%")
