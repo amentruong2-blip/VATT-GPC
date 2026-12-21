@@ -44,6 +44,12 @@ class AutoEditPipeline(private val context: Context) {
     }
     private val autoEditExecutor = AutoEditExecutor(context)
 
+    private companion object {
+        // Đoạn audio gửi ASR tối đa 5 giây, đã tính padding 100 ms mỗi phía.
+        const val MAX_ASR_SEGMENT_MS = 5_000L
+        const val ASR_PADDING_MS = 100L
+    }
+
     fun run(
         sourceUri: Uri,
         title: String,
@@ -79,13 +85,23 @@ class AutoEditPipeline(private val context: Context) {
                     )
                     subtitles
                 } else {
-                    transcribeWithOfflineAsr(
-                        pcm16 = pcm.pcm16MonoSamples,
-                        sampleRate = pcm.sampleRateHz,
-                        durationMs = metadata.durationMs,
-                        speechSegments = audioReport.speechSegments,
-                        onProgress = onProgress
-                    )
+                    try {
+                        transcribeWithOfflineAsr(
+                            pcm16 = pcm.pcm16MonoSamples,
+                            sampleRate = pcm.sampleRateHz,
+                            durationMs = metadata.durationMs,
+                            speechSegments = audioReport.speechSegments,
+                            onProgress = onProgress
+                        )
+                    } catch (error: Throwable) {
+                        postProgress(
+                            onProgress,
+                            "ASR offline lỗi: " + (error.message ?: error.javaClass.simpleName) +
+                                "; tiếp tục Auto Edit không phụ đề",
+                            30
+                        )
+                        emptyList()
+                    }
                 }
 
                 postProgress(onProgress, "Director lập kế hoạch dựng", 35)
@@ -228,7 +244,7 @@ class AutoEditPipeline(private val context: Context) {
                 val ranges = mutableListOf<Pair<Long, Long>>()
                 var rangeStartMs = segment.startMs
                 while (rangeStartMs < segment.endMs) {
-                    val rangeEndMs = minOf(rangeStartMs + 20_000L, segment.endMs)
+                    val rangeEndMs = minOf(rangeStartMs + (MAX_ASR_SEGMENT_MS - 2 * ASR_PADDING_MS), segment.endMs)
                     ranges += rangeStartMs to rangeEndMs
                     rangeStartMs = rangeEndMs
                 }
@@ -259,8 +275,8 @@ class AutoEditPipeline(private val context: Context) {
                 return emptyList()
             }
             for ((index, range) in speechRanges.withIndex()) {
-                val chunkStartMs = (range.first - 200L).coerceAtLeast(0L)
-                val chunkEndMs = (range.second + 200L).coerceAtMost(durationMs)
+                val chunkStartMs = (range.first - ASR_PADDING_MS).coerceAtLeast(0L)
+                val chunkEndMs = (range.second + ASR_PADDING_MS).coerceAtMost(durationMs)
                 val startSample = (chunkStartMs * sampleRate / 1000L)
                     .toInt().coerceIn(0, pcm16.size)
                 val endSample = (chunkEndMs * sampleRate / 1000L)
@@ -268,7 +284,7 @@ class AutoEditPipeline(private val context: Context) {
                 if (endSample <= startSample) continue
                 postProgress(
                     onProgress,
-                    "ASR offline đang nhận dạng đoạn ${index + 1}/${speechRanges.size}",
+                    "ASR offline đang nhận dạng đoạn ${index + 1}/${speechRanges.size} (${chunkStartMs}-${chunkEndMs} ms)",
                     25 + index * 5 / speechRanges.size
                 )
                 val chunk = pcm16.copyOfRange(startSample, endSample)
