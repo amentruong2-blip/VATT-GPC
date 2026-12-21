@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -189,6 +190,28 @@ class AutoEditExecutor(
         }
     }
 
+    private fun createTimestampFadeEffect(durationMs: Long, fadeDurationMs: Long): RgbMatrix {
+        val safeDurationMs = durationMs.coerceAtLeast(1L)
+        val safeFadeDurationMs = fadeDurationMs.coerceAtLeast(1L)
+            .coerceAtMost(maxOf(1L, safeDurationMs / 2L))
+        return object : RgbMatrix {
+            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+                val currentTimeMs = (presentationTimeUs.coerceAtLeast(0L) / 1_000L)
+                    .coerceIn(0L, safeDurationMs)
+                val fadeIn = (currentTimeMs.toFloat() / safeFadeDurationMs.toFloat()).coerceIn(0f, 1f)
+                val fadeOut = ((safeDurationMs - currentTimeMs).toFloat() /
+                    safeFadeDurationMs.toFloat()).coerceIn(0f, 1f)
+                val brightness = minOf(fadeIn, fadeOut)
+                return floatArrayOf(
+                    brightness, 0f, 0f, 0f,
+                    0f, brightness, 0f, 0f,
+                    0f, 0f, brightness, 0f,
+                    0f, 0f, 0f, 1f
+                )
+            }
+        }
+    }
+
     fun progressPercent(): Int {
         val holder = ProgressHolder()
         val state = transformer?.getProgress(holder) ?: return 0
@@ -202,5 +225,9 @@ class AutoEditExecutor(
     fun cancel() {
         transformer?.cancel()
         transformer = null
+    }
+
+    private companion object {
+        const val DEFAULT_FADE_DURATION_MS = 450L
     }
 }
