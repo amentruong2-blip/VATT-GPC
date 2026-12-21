@@ -1,6 +1,11 @@
 package com.vatt.gpc.ui.autoedit
 
+import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +66,8 @@ fun AutoEditScreen(
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Chọn video để AI phân tích và dựng tự động.") }
     var resultPath by remember { mutableStateOf("") }
+    var galleryUri by remember { mutableStateOf<Uri?>(null) }
+    var galleryPath by remember { mutableStateOf("") }
     val asrModelManager = remember { AsrModelManager(context.applicationContext) }
     val asrDescriptor = VietnameseAsrModel.descriptor
     fun checkAsrModelInstalled(): Boolean {
@@ -321,6 +328,18 @@ fun AutoEditScreen(
                         } ?: false
                         progress = 100
                         resultPath = result.outputFile.absolutePath
+                            galleryUri = null
+                            galleryPath = ""
+                            Thread {
+                                try {
+                                    val saved = copyExportToGallery(context.applicationContext, result.outputFile)
+                                    galleryUri = saved.first
+                                    galleryPath = saved.second
+                                    status = "Đã lưu vào thư viện: ${saved.second}"
+                                } catch (error: Exception) {
+                                    status = "Xuất xong nhưng chưa lưu được vào thư viện: " + (error.message ?: error.javaClass.simpleName)
+                                }
+                            }.start()
                         status = "Hoàn tất: ${result.editPlan.clips.size} clip, " +
                             "${result.editPlan.estimatedDurationMs / 1000}s, " +
                             "${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (savedCompleted) " Đã lưu dự án hoàn tất." else " Lưu dự án thất bại, file xuất vẫn giữ nguyên."
@@ -361,5 +380,59 @@ fun AutoEditScreen(
             Text("File xuất:")
             Text(resultPath)
         }
+        if (galleryPath.isNotBlank()) {
+            Text("Thư viện: $galleryPath")
+            Button(
+                onClick = {
+                    galleryUri?.let { uri ->
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(uri, "video/*")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                            )
+                        } catch (error: Exception) {
+                            status = "Không mở được video: " + (error.message ?: error.javaClass.simpleName)
+                        }
+                    }
+                },
+                enabled = galleryUri != null,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Mở video") }
+        }
     }
+}
+
+private fun copyExportToGallery(context: Context, source: File): Pair<Uri, String> {
+    require(source.isFile && source.length() > 0L) { "File xuất không tồn tại hoặc rỗng." }
+    val values = ContentValues().apply {
+        put(MediaStore.Video.Media.DISPLAY_NAME, source.name)
+        put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+        put(MediaStore.Video.Media.DATE_TAKEN, System.currentTimeMillis())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/VATT-GPC")
+            put(MediaStore.Video.Media.IS_PENDING, 1)
+        }
+    }
+    val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    } else {
+        MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    }
+    val uri = context.contentResolver.insert(collection, values)
+        ?: throw IllegalStateException("Không tạo được mục video trong thư viện.")
+    try {
+        context.contentResolver.openOutputStream(uri, "w")?.use { output ->
+            source.inputStream().use { input -> input.copyTo(output) }
+        } ?: throw IllegalStateException("Không ghi được video vào thư viện.")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val done = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
+            context.contentResolver.update(uri, done, null, null)
+        }
+    } catch (error: Exception) {
+        try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+        throw error
+    }
+    return uri to (Environment.DIRECTORY_MOVIES + "/VATT-GPC/" + source.name)
 }
