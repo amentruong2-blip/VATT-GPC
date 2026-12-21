@@ -1,0 +1,163 @@
+package com.vatt.gpc.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.vatt.gpc.security.OnlineAiProvider
+import com.vatt.gpc.security.OnlineAiSettings
+import com.vatt.gpc.security.SecureApiKeyStore
+
+/**
+ * Cài đặt Online AI BYOK. Mặc định tắt; chỉ lưu key đã mã hoá, không tự
+ * gọi mạng. Vá 5B: nhận [modifier] từ MainActivity và [onBack] tuỳ chọn.
+ */
+@Composable
+fun OnlineAiSettingsScreen(
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val store = remember { SecureApiKeyStore(context) }
+    val initial = remember { store.loadSettings() }
+    var provider by remember { mutableStateOf(initial.provider) }
+    var model by remember { mutableStateOf(initial.model) }
+    var enabled by remember { mutableStateOf(initial.enabled) }
+    var consentGiven by remember { mutableStateOf(initial.consentGiven) }
+    var apiKey by remember { mutableStateOf("") }
+    var hasSavedKey by remember { mutableStateOf(store.hasApiKey(initial.provider)) }
+    var status by remember { mutableStateOf("") }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (onBack != null) {
+            TextButton(onClick = onBack) { Text("Quay lại") }
+        }
+        Text("Online AI (BYOK)", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Mặc định tắt. Khi bật và đồng ý, frame/text bạn chọn có thể được " +
+                "gửi tới nhà cung cấp AI và có thể phát sinh chi phí theo API key của bạn. " +
+                "API key chỉ lưu mã hoá trên máy, không hiển thị lại."
+        )
+        Text("Nhà cung cấp", style = MaterialTheme.typography.titleMedium)
+        OnlineAiProvider.entries.forEach { item ->
+            FilterChip(
+                selected = provider == item,
+                onClick = {
+                    provider = item
+                    if (model.isBlank() || OnlineAiProvider.entries.any { it.defaultModel == model }) {
+                        model = item.defaultModel
+                    }
+                    hasSavedKey = store.hasApiKey(item)
+                    status = ""
+                },
+                label = { Text(item.displayName) }
+            )
+        }
+        if (provider == OnlineAiProvider.OPENAI_COMPATIBLE) {
+            Text("OpenAI-compatible chưa được hỗ trợ gọi mạng trong bản này.")
+        }
+        OutlinedTextField(
+            value = model,
+            onValueChange = { model = it },
+            label = { Text("Model") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = apiKey,
+            onValueChange = { apiKey = it },
+            label = {
+                Text(if (hasSavedKey) "API key mới (để trống nếu giữ key đã lưu)" else "API key")
+            },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = consentGiven, onCheckedChange = { consentGiven = it })
+            Text("Tôi đồng ý gửi dữ liệu đã chọn tới nhà cung cấp AI khi dùng Online AI.")
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(
+                checked = enabled,
+                onCheckedChange = { enabled = it },
+                enabled = consentGiven
+            )
+            Text("Bật Online AI")
+        }
+        Button(
+            onClick = {
+                if (enabled && !consentGiven) {
+                    status = "Cần đồng ý trước khi bật Online AI."
+                    return@Button
+                }
+                if (apiKey.isNotBlank()) {
+                    val result = store.saveApiKey(provider, apiKey)
+                    if (result.isFailure) {
+                        status = "Không lưu được API key: " +
+                            (result.exceptionOrNull()?.message ?: "lỗi không rõ")
+                        return@Button
+                    }
+                    apiKey = ""
+                    hasSavedKey = true
+                }
+                store.saveSettings(
+                    OnlineAiSettings(
+                        provider = provider,
+                        model = model.trim().ifBlank { provider.defaultModel },
+                        enabled = enabled && consentGiven,
+                        consentGiven = consentGiven
+                    )
+                )
+                status = "Đã lưu cài đặt Online AI."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Lưu cài đặt")
+        }
+        if (hasSavedKey) {
+            OutlinedButton(
+                onClick = {
+                    store.deleteApiKey(provider)
+                    hasSavedKey = false
+                    status = "Đã xoá API key của " + provider.displayName + "."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Xoá API key đã lưu")
+            }
+        }
+        if (status.isNotBlank()) {
+            Text(status)
+        }
+    }
+}
