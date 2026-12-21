@@ -33,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import com.vatt.gpc.model.EditAspectRatio
 import com.vatt.gpc.model.SubtitleSegment
 import com.vatt.gpc.video.AutoEditPipeline
+import android.media.MediaMetadataRetriever
+import com.vatt.gpc.data.LocalProjectStore
+import com.vatt.gpc.model.ProjectStatus
+import com.vatt.gpc.model.VideoProject
 import java.io.File
 
 @Composable
@@ -43,6 +47,8 @@ fun AutoEditScreen(
 ) {
     val context = LocalContext.current
     val pipeline = remember { AutoEditPipeline(context.applicationContext) }
+    val projectStore = remember { LocalProjectStore(context.applicationContext) }
+    var currentProject by remember { mutableStateOf<VideoProject?>(null) }
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
     var title by remember { mutableStateOf("Video Auto Edit") }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }
@@ -69,7 +75,45 @@ fun AutoEditScreen(
             selectedVideo = uri
             resultPath = ""
             progress = 0
-            status = "Đã chọn video. Bấm Auto Edit để bắt đầu."
+            val nowMs = System.currentTimeMillis()
+            var sourceWidth = 0
+            var sourceHeight = 0
+            var sourceDurationMs = 0L
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, uri)
+                val rawWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                val rawHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                if (rotation == 90 || rotation == 270) {
+                    sourceWidth = rawHeight
+                    sourceHeight = rawWidth
+                } else {
+                    sourceWidth = rawWidth
+                    sourceHeight = rawHeight
+                }
+                sourceDurationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            } catch (_: Exception) {
+            } finally {
+                retriever.release()
+            }
+            val project = VideoProject(
+                id = "project-" + nowMs,
+                name = title.ifBlank { "Video Auto Edit" },
+                sourceVideoPath = uri.toString(),
+                outputWidth = if (sourceWidth > 0) sourceWidth else 1920,
+                outputHeight = if (sourceHeight > 0) sourceHeight else 1080,
+                status = ProjectStatus.DRAFT,
+                progress = 0,
+                createdAt = nowMs
+            )
+            currentProject = project
+            val saved = try { projectStore.save(project, subtitles) } catch (_: Exception) { false }
+            val metadataNote = if (sourceWidth > 0 && sourceHeight > 0) " (" + sourceWidth + "x" + sourceHeight + ", " + (sourceDurationMs / 1000L) + "s)" else ""
+            status = if (saved) {
+                "Đã chọn video" + metadataNote + " và lưu dự án nháp. Bấm Auto Edit để bắt đầu."
+            } else {
+                "Đã chọn video" + metadataNote + 
         }
     }
 
@@ -137,11 +181,27 @@ fun AutoEditScreen(
                     },
                     onCompleted = { result ->
                         isRunning = false
+                        val completedProject = currentProject?.copy(
+                            name = title.ifBlank { "Video Auto Edit" },
+                            outputPath = result.outputFile.absolutePath,
+                            outputWidth = result.renderPlan.outputWidth,
+                            outputHeight = result.renderPlan.outputHeight,
+                            status = ProjectStatus.COMPLETED,
+                            progress = 100
+                        )
+                        val savedCompleted = completedProject?.let { project ->
+                            currentProject = project
+                            try {
+                                projectStore.save(project, subtitles, result.editPlan)
+                            } catch (_: Exception) {
+                                false
+                            }
+                        } ?: false
                         progress = 100
                         resultPath = result.outputFile.absolutePath
                         status = "Hoàn tất: ${result.editPlan.clips.size} clip, " +
                             "${result.editPlan.estimatedDurationMs / 1000}s, " +
-                            "${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}."
+                            "${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (savedCompleted) " Đã lưu dự án hoàn tất." else " Lưu dự án thất bại, file xuất vẫn giữ nguyên."
                     },
                     onError = { message ->
                         isRunning = false
