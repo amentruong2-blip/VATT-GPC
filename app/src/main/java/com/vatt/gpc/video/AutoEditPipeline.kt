@@ -56,6 +56,8 @@ class AutoEditPipeline(private val context: Context) {
         aspectRatio: EditAspectRatio,
         subtitles: List<SubtitleSegment> = emptyList(),
         outputFile: File,
+        backgroundMusicUri: Uri? = null,
+        backgroundMusicVolume: Float = 0.35f,
         onProgress: (String, Int) -> Unit = { _, _ -> },
         onCompleted: (AutoEditResult) -> Unit,
         onError: (String) -> Unit
@@ -163,6 +165,8 @@ class AutoEditPipeline(private val context: Context) {
                         editPlan = editPlan,
                         renderPlan = renderPlan,
                         outputFile = outputFile,
+                        backgroundMusicUri = backgroundMusicUri,
+                        backgroundMusicVolume = backgroundMusicVolume,
                         onProgress = { percent -> onProgress("Đang xuất video 1080p", 60 + (percent * 40 / 100)) },
                         onCompleted = { file ->
                             onProgress("Auto Edit hoàn tất", 100)
