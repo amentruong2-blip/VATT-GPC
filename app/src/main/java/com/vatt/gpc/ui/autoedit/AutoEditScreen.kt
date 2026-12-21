@@ -285,7 +285,7 @@ fun AutoEditScreen(
             Text("Thời lượng tiêu đề: " + titleDurationSeconds.toInt() + " giây")
             Slider(value = titleDurationSeconds, onValueChange = { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
         }
-        Text(stringResource(R.string.auto_edit_applied_template, appliedTemplate.name)); Row { Text(stringResource(R.string.auto_edit_vision_offline)); TextButton(onClick = { asrLanguage = if (asrLanguage == AsrLanguage.VIETNAMESE) AsrLanguage.ENGLISH else AsrLanguage.VIETNAMESE }) { Text("ASR: " + asrLanguage.languageTag.uppercase()) }; TextButton(onClick = { enableMotion = !enableMotion }) { Text(if (enableMotion) "Motion: ON" else "Motion: OFF") }; Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text(stringResource(R.string.auto_edit_online_ai_byok)); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
+        Text(stringResource(R.string.auto_edit_applied_template, appliedTemplate.name)); Row { Text(stringResource(R.string.auto_edit_vision_offline)); TextButton(onClick = { asrLanguage = if (asrLanguage == AsrLanguage.VIETNAMESE) AsrLanguage.ENGLISH else AsrLanguage.VIETNAMESE }) { Text(stringResource(R.string.auto_edit_asr_language) + ": " + asrLanguage.languageTag.uppercase()) }; TextButton(onClick = { enableMotion = !enableMotion }) { Text(stringResource(if (enableMotion) R.string.auto_edit_motion_on else R.string.auto_edit_motion_off)) }; Switch(checked = enableVision, onCheckedChange = { enableVision = it; if (!it) enableOnlineAi = false }) }; Row { Text(stringResource(R.string.auto_edit_online_ai_byok)); Switch(checked = enableOnlineAi, onCheckedChange = { enableOnlineAi = it; if (it) enableVision = true }) }; OutlinedButton(onClick = { backgroundMusicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(if (backgroundMusicUri == null) "Chọn nhạc nền" else "Chọn nhạc nền khác") }
         if (backgroundMusicUri != null) {
             Text("Nhạc nền: " + backgroundMusicUri.toString())
             Text("Âm lượng nhạc nền: " + (backgroundMusicVolume * 100).toInt() + "%")
@@ -394,7 +394,7 @@ fun AutoEditScreen(
             ) { Text("Hủy") }
         }
 
-        Text(status); if (onlineAiSuggestionText.isNotBlank()) { Text(onlineAiSuggestionText) }; if (qualityText.isNotBlank()) { Text(qualityText) }
+        Text(status); if (onlineAiSuggestionText.isNotBlank()) { Text(onlineAiSuggestionText) }; if (qualityText.isNotBlank()) { Text(stringResource(R.string.quality_title) + ": " + qualityText) }
         if (resultPath.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
             Text("File xuất:")
