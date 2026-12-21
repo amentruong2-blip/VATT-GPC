@@ -29,7 +29,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.vatt.gpc.ai.render.RenderPlan
-import com.vatt.gpc.model.EditPlan
+import com.vatt.gpc.model.EditPlan;import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.SubtitleSegment
 import java.io.File
 
@@ -46,7 +46,7 @@ class AutoEditExecutor(
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = DEFAULT_BACKGROUND_MUSIC_VOLUME,
         titleText: String = "",
-        titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS,
+        titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
         onProgress: (Int) -> Unit = {},
         onCompleted: (File) -> Unit,
         onError: (String) -> Unit
@@ -82,7 +82,7 @@ class AutoEditExecutor(
                 }
                 val clipStartMs = timelineOffsetMs
                 val clipEndMs = clipStartMs + clipOutputDurationMs
-                val clipSubtitles = editPlan.subtitles
+                val clipSubtitles = if (appliedTemplate.subtitleEnabled) editPlan.subtitles else emptyList()
                     .filter { subtitle ->
                         subtitle.endMs > clipStartMs && subtitle.startMs < clipEndMs
                     }
@@ -239,7 +239,7 @@ class AutoEditExecutor(
         }
     }
 
-    private fun createTimestampFadeEffect(durationMs: Long, fadeDurationMs: Long): RgbMatrix {
+    private fun createTemplateColorEffect(template: AppliedTemplate): RgbMatrix { val t = template.sanitized(); val k = t.brightness * t.contrast; val s = t.saturation; val sr = (1f - s) * 0.2126f; val sg = (1f - s) * 0.7152f; val sb = (1f - s) * 0.0722f; val m = floatArrayOf((sr + s) * k, sg * k, sb * k, 0f, sr * k, (sg + s) * k, sb * k, 0f, sr * k, sg * k, (sb + s) * k, 0f, 0f, 0f, 0f, 1f); return object : RgbMatrix { override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = m; override fun isNoOp(presentationTimeUs: Long, useHdr: Boolean): Boolean = false } }; private fun createTimestampFadeEffect(durationMs: Long, fadeDurationMs: Long): RgbMatrix {
         val safeDurationMs = durationMs.coerceAtLeast(1L)
         val safeFadeDurationMs = fadeDurationMs.coerceAtLeast(1L)
             .coerceAtMost(maxOf(1L, safeDurationMs / 2L))
