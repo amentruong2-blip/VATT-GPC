@@ -217,11 +217,7 @@ class AutoEditExecutor(private val context: Context) {
                 } else ""
                 return styled(text)
             }
-            override fun getOverlaySettings(timeUs: Long) =
-                OverlaySettings.Builder()
-                    .setBackgroundFrameAnchor(0f, 0.72f)
-                    .setOverlayFrameAnchor(0f, 0f)
-                    .setScale(1f, 1f).build()
+            override fun getOverlaySettings(timeUs: Long): OverlaySettings { val progress = ((timeUs / 1_000L).toFloat() / 180f).coerceIn(0f, 1f); val scale = 0.92f + 0.08f * progress; return OverlaySettings.Builder().setBackgroundFrameAnchor(0f, 0.72f).setOverlayFrameAnchor(0f, 0f).setScale(scale, scale).build() }
         }
 
     private fun styled(value: String): SpannableString {
