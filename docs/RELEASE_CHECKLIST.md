@@ -15,6 +15,6 @@
 - [ ] Download and inspect the AAB artifact.
 - [ ] Install/test the release build before publishing.
 
-## Notes
+## Unsigned AAB (no secrets required) - [ ] Run the Unsigned AAB workflow manually. - [ ] Confirm the workflow succeeds and the unsigned-aab artifact exists. - [ ] Keep the artifact for build inspection only. ## Notes
 - This checklist needs no secret.
 - The current Release AAB workflow still requires signing secrets to produce a signed AAB.
