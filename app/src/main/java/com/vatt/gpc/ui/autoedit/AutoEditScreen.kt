@@ -143,7 +143,7 @@ fun AutoEditScreen(
                 if (rot == 90 || rot == 270) { w = rh; h = rw } else { w = rw; h = rh }
                 dur = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
             } catch (_: Exception) {} finally { retriever.release() }
-            val project = VideoProject(id = "project-$nowMs", name = title.ifBlank { "Video Auto Edit" }, sourceVideoPath = uri.toString(), outputWidth = if (w > 0) w else 1920, outputHeight = if (h > 0) h else 1080, status = ProjectStatus.DRAFT, progress = 0, createdAt = nowMs)
+            val project = VideoProject(id = "project-$nowMs", name = title.ifBlank { tr(AutoEditTextKey.TITLE) }, sourceVideoPath = uri.toString(), outputWidth = if (w > 0) w else 1920, outputHeight = if (h > 0) h else 1080, status = ProjectStatus.DRAFT, progress = 0, createdAt = nowMs)
             currentProject = project
             try { projectStore.save(project, subtitles) } catch (_: Exception) {}
             val note = if (w > 0 && h > 0) " (${w}x${h}, ${dur / 1000L}s)" else ""
@@ -203,7 +203,7 @@ fun AutoEditScreen(
                     onProgress = { message, percent -> status = message; progress = percent.coerceIn(0, 100) },
                     onCompleted = { result ->
                         isRunning = false
-                        val completed = currentProject?.copy(name = title.ifBlank { "Video Auto Edit" }, outputPath = result.outputFile.absolutePath, outputWidth = result.renderPlan.outputWidth, outputHeight = result.renderPlan.outputHeight, status = ProjectStatus.COMPLETED, progress = 100)
+                        val completed = currentProject?.copy(name = title.ifBlank { tr(AutoEditTextKey.TITLE) }, outputPath = result.outputFile.absolutePath, outputWidth = result.renderPlan.outputWidth, outputHeight = result.renderPlan.outputHeight, status = ProjectStatus.COMPLETED, progress = 100)
                         val saved = completed?.let { currentProject = it; try { projectStore.save(it, subtitles, result.editPlan) } catch (_: Exception) { false } } ?: false
                         progress = 100; resultPath = result.outputFile.absolutePath; galleryUri = null; galleryPath = ""
                         Thread { val galleryResult = runCatching { copyExportToGallery(context.applicationContext, result.outputFile, tr(AutoEditTextKey.EXPORT_FILE_MISSING), tr(AutoEditTextKey.GALLERY_CREATE_FAILED), tr(AutoEditTextKey.GALLERY_WRITE_FAILED)) }.recoverCatching { Thread.sleep(500); copyExportToGallery(context.applicationContext, result.outputFile, tr(AutoEditTextKey.EXPORT_FILE_MISSING), tr(AutoEditTextKey.GALLERY_CREATE_FAILED), tr(AutoEditTextKey.GALLERY_WRITE_FAILED)) }; Handler(Looper.getMainLooper()).post { galleryResult.onSuccess { saved -> galleryUri = saved.first; galleryPath = saved.second; status = "${tr(AutoEditTextKey.COMPLETED)}: ${saved.second}" }.onFailure { error -> galleryUri = null; galleryPath = ""; status = "${tr(AutoEditTextKey.COMPLETED)}. ${tr(AutoEditTextKey.GALLERY_WRITE_FAILED)}" } } }.start()
