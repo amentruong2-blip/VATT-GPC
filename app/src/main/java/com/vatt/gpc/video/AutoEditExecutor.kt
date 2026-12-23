@@ -1,24 +1,25 @@
 package com.vatt.gpc.video
 
 import android.content.Context
-import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.Matrix
+import android.net.Uri
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
-import androidx.media3.common.MediaItem
 import androidx.media3.common.C
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.Presentation
-import androidx.media3.effect.RgbMatrix;import androidx.media3.effect.MatrixTransformation;import com.vatt.gpc.model.ClipMotion;import com.vatt.gpc.model.MotionType
 import androidx.media3.effect.OverlaySettings
+import androidx.media3.effect.Presentation
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -29,14 +30,17 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.vatt.gpc.ai.render.RenderPlan
-import com.vatt.gpc.model.EditPlan;import com.vatt.gpc.model.AppliedTemplate
+import com.vatt.gpc.model.AppliedTemplate
+import com.vatt.gpc.model.ClipMotion
+import com.vatt.gpc.model.EditPlan
+import com.vatt.gpc.model.MotionType
 import com.vatt.gpc.model.SubtitleSegment
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 @OptIn(UnstableApi::class)
-class AutoEditExecutor(
-    private val context: Context
-) {
+class AutoEditExecutor(private val context: Context) {
     private var transformer: Transformer? = null
 
     fun export(
@@ -46,7 +50,8 @@ class AutoEditExecutor(
         backgroundMusicUri: Uri? = null,
         backgroundMusicVolume: Float = DEFAULT_BACKGROUND_MUSIC_VOLUME,
         titleText: String = "",
-        titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS, appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
+        titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS,
+        appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
         onProgress: (Int) -> Unit = {},
         onCompleted: (File) -> Unit,
         onError: (String) -> Unit
@@ -56,93 +61,106 @@ class AutoEditExecutor(
             return
         }
         try {
-            require(editPlan.clips.isNotEmpty()) { "Không có clip để xuất." }
-            require(renderPlan.outputWidth > 0 && renderPlan.outputHeight > 0) {
-                "Kích thước video xuất không hợp lệ."
+            require(editPlan.clips.isNotEmpty())
+            require(renderPlan.outputWidth > 0 && renderPlan.outputHeight > 0)
+            require(editPlan.validate().isEmpty()) {
+                editPlan.validate().joinToString("\n")
             }
-            val validationIssues = editPlan.validate()
-            require(validationIssues.isEmpty()) {
-                validationIssues.joinToString("\n")
-            }
-            outputFile.parentFile?.let { parent ->
-                if (!parent.exists() && !parent.mkdirs()) {
-                    throw IllegalStateException("Không thể tạo thư mục xuất video.")
+            outputFile.parentFile?.let {
+                require(it.exists() || it.mkdirs()) {
+                    "Không thể tạo thư mục xuất video."
                 }
             }
+
+            val template = appliedTemplate.sanitized()
+            val timeline = CrossfadeTimelinePlanner.plan(
+                editPlan.clips, template.fadeDurationMs
+            )
             val presentation = Presentation.createForWidthAndHeight(
                 renderPlan.outputWidth,
                 renderPlan.outputHeight,
                 Presentation.LAYOUT_SCALE_TO_FIT
             )
-            var timelineOffsetMs = 0L
-            val editedItems = editPlan.clips.mapIndexed { clipIndex, clip ->
-                val clipOutputDurationMs = clip.outputDurationMs
-                require(clipOutputDurationMs > 0L) {
-                    "Thời lượng clip không hợp lệ: ${clip.id}"
-                }
-                val clipStartMs = timelineOffsetMs
-                val clipEndMs = clipStartMs + clipOutputDurationMs
-                val clipSubtitles = if (appliedTemplate.subtitleEnabled) editPlan.subtitles else emptyList<SubtitleSegment>()
-                    .filter { subtitle ->
-                        subtitle.endMs > clipStartMs && subtitle.startMs < clipEndMs
+
+            val editedItems = editPlan.clips.mapIndexed { index, clip ->
+                val timing = timeline.clips[index]
+                val subtitles = if (template.subtitleEnabled) {
+                    editPlan.subtitles.filter {
+                        it.endMs > timing.timelineStartMs &&
+                            it.startMs < timing.timelineEndMs
+                    }.mapNotNull {
+                        val start = maxOf(it.startMs, timing.timelineStartMs)
+                        val end = minOf(it.endMs, timing.timelineEndMs)
+                        if (end <= start) null else SubtitleSegment(
+                            id = it.id,
+                            startMs = start - timing.timelineStartMs,
+                            endMs = end - timing.timelineStartMs,
+                            text = it.text
+                        )
                     }
-                    .mapNotNull { subtitle ->
-                        val intersectStartMs = maxOf(subtitle.startMs, clipStartMs)
-                        val intersectEndMs = minOf(subtitle.endMs, clipEndMs)
-                        if (intersectEndMs <= intersectStartMs) {
-                            null
-                        } else {
-                            SubtitleSegment(
-                                id = subtitle.id,
-                                startMs = intersectStartMs - clipStartMs,
-                                endMs = intersectEndMs - clipStartMs,
-                                text = subtitle.text
-                            )
-                        }
-                    }
-                val mediaItem = MediaItem.Builder()
+                } else emptyList()
+
+                val item = MediaItem.Builder()
                     .setUri(clip.sourceUri)
                     .setClippingConfiguration(
                         MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(clip.startMs)
                             .setEndPositionMs(clip.endMs)
                             .build()
-                    )
-                    .build()
-                val videoEffects = mutableListOf<androidx.media3.common.Effect>(presentation)
-            videoEffects += createTimestampFadeEffect(clipOutputDurationMs, DEFAULT_FADE_DURATION_MS)
-                if (clipSubtitles.isNotEmpty()) {
-                    videoEffects += OverlayEffect(
-                        listOf(createTimedSubtitleOverlay(clipSubtitles))
+                    ).build()
+
+                val effects = mutableListOf<Effect>(presentation)
+                effects += createTemplateColorEffect(template)
+
+                val motion = editPlan.motionByClipId[clip.id]
+                if (motion != null && motion.type != MotionType.NONE) {
+                    effects += createMotionEffect(motion, clip.outputDurationMs)
+                }
+                if (index == 0 && titleText.isNotBlank()) {
+                    effects += OverlayEffect(
+                        listOf(createTitleOverlay(titleText, minOf(
+                            titleDurationMs, template.titleDurationMs
+                        )))
                     )
                 }
-                val effects = Effects(emptyList(), videoEffects)
-                val editedItem = EditedMediaItem.Builder(mediaItem)
-                    .setEffects(effects)
+                if (subtitles.isNotEmpty()) {
+                    effects += OverlayEffect(listOf(createSubtitleOverlay(subtitles)))
+                }
+
+                EditedMediaItem.Builder(item)
+                    .setEffects(Effects(emptyList(), effects))
                     .build()
-                timelineOffsetMs = clipEndMs
-                editedItem
             }
-            val sequence = EditedMediaItemSequence.Builder(editedItems).build()
-            val totalOutputDurationMs = editPlan.clips.sumOf { clip ->
-                ((clip.endMs - clip.startMs).coerceAtLeast(1L).toDouble() /
-                    clip.speed.coerceAtLeast(0.1f).toDouble()).toLong().coerceAtLeast(1L)
-            }.coerceAtLeast(1L)
-            val safeBackgroundMusicVolume = backgroundMusicVolume.coerceIn(0f, 1f)
-            val backgroundMusicSequence = backgroundMusicUri?.let { musicUri ->
-                EditedMediaItemSequence.Builder(
-                    listOf(
-                        EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
-                            .setDurationUs(totalOutputDurationMs * 1_000L)
-                            .setEffects(Effects(listOf(GainAudioProcessor(safeBackgroundMusicVolume)), emptyList()))
-                            .build()
-                    )
-                ).setIsLooping(true).build()
-            }
-            val composition = Composition.Builder(
-                listOf(sequence) + listOfNotNull(backgroundMusicSequence)
-            ).build()
-            val createdTransformer = Transformer.Builder(context)
+
+            val audioSequences = backgroundMusicUri?.let { uri ->
+                val durationUs = timeline.totalDurationMs * 1_000L
+                listOf(
+                    EditedMediaItemSequence.Builder(
+                        listOf(
+                            EditedMediaItem.Builder(MediaItem.fromUri(uri))
+                                .setDurationUs(durationUs)
+                                .setEffects(
+                                    Effects(
+                                        listOf(GainAudioProcessor(
+                                            backgroundMusicVolume.coerceIn(0f, 1f)
+                                        )),
+                                        emptyList()
+                                    )
+                                ).build()
+                        )
+                    ).setIsLooping(true).build()
+                )
+            } ?: emptyList()
+
+            val composition = AutoEditCrossfadeBridge.build(
+                cacheDir = context.cacheDir,
+                editPlan = editPlan,
+                editedItems = editedItems,
+                audioSequences = audioSequences,
+                fadeDurationMs = template.fadeDurationMs
+            )
+
+            val created = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(
                         composition: Composition,
@@ -150,11 +168,11 @@ class AutoEditExecutor(
                     ) {
                         transformer = null
                         if (!outputFile.isFile || outputFile.length() <= 0L) {
-                            onError("Media3 báo hoàn tất nhưng file xuất không hợp lệ.")
-                            return
+                            onError("File xuất không hợp lệ.")
+                        } else {
+                            onProgress(100)
+                            onCompleted(outputFile)
                         }
-                        onProgress(100)
-                        onCompleted(outputFile)
                     }
 
                     override fun onError(
@@ -168,107 +186,101 @@ class AutoEditExecutor(
                                 ?: exportException.javaClass.simpleName
                         )
                     }
-                })
-                .build()
-            transformer = createdTransformer
-            createdTransformer.start(composition, outputFile.absolutePath)
+                }).build()
+
+            transformer = created
+            created.start(composition, outputFile.absolutePath)
         } catch (error: Exception) {
             transformer = null
             onError(error.message ?: error.javaClass.simpleName)
         }
     }
 
-    private fun createTimedSubtitleOverlay(
-        subtitles: List<SubtitleSegment>
-    ): TextOverlay {
-        val orderedSubtitles = subtitles
-            .filter { it.endMs > it.startMs && it.text.isNotBlank() }
-            .sortedBy { it.startMs }
-        return object : TextOverlay() {
+    private fun createSubtitleOverlay(items: List<SubtitleSegment>) =
+        object : TextOverlay() {
+            private val ordered = items.filter {
+                it.endMs > it.startMs && it.text.isNotBlank()
+            }.sortedBy { it.startMs }
+
             override fun getText(presentationTimeUs: Long): SpannableString {
-                val currentTimeMs = presentationTimeUs / 1_000L
-                val activeSubtitle = orderedSubtitles.firstOrNull { subtitle ->
-                    currentTimeMs >= subtitle.startMs &&
-                        currentTimeMs < subtitle.endMs
-                } ?: return SpannableString("")
-                val text = activeSubtitle.text.trim()
-                val styledText = SpannableString(text)
-                if (text.isNotEmpty()) {
-                    styledText.setSpan(
-                        ForegroundColorSpan(Color.WHITE),
-                        0,
-                        text.length,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    styledText.setSpan(
-                        BackgroundColorSpan(Color.argb(175, 0, 0, 0)),
-                        0,
-                        text.length,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    styledText.setSpan(
-                        StyleSpan(Typeface.BOLD),
-                        0,
-                        text.length,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                }
-                return styledText
+                val time = presentationTimeUs / 1_000L
+                val text = ordered.firstOrNull {
+                    time >= it.startMs && time < it.endMs
+                }?.text?.trim().orEmpty()
+                return styled(text)
             }
         }
-    }
 
-    private fun createTitleOverlay(title: String, durationMs: Long): TextOverlay {
-        val safeTitle = title.trim()
-        val safeDurationMs = durationMs.coerceAtLeast(1L)
-        return object : TextOverlay() {
+    private fun createTitleOverlay(title: String, durationMs: Long) =
+        object : TextOverlay() {
             override fun getText(presentationTimeUs: Long): SpannableString {
-                val currentTimeMs = presentationTimeUs.coerceAtLeast(0L) / 1_000L
-                val text = if (currentTimeMs < safeDurationMs) safeTitle else ""
-                val styledText = SpannableString(text)
-                if (text.isNotEmpty()) {
-                    styledText.setSpan(ForegroundColorSpan(Color.WHITE), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    styledText.setSpan(BackgroundColorSpan(Color.argb(175, 0, 0, 0)), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    styledText.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
-                return styledText
+                val text = if (presentationTimeUs / 1_000L < durationMs) {
+                    title.trim()
+                } else ""
+                return styled(text)
             }
-            override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
-                return OverlaySettings.Builder().setBackgroundFrameAnchor(0f, 0.72f).setOverlayFrameAnchor(0f, 0f).setScale(1f, 1f).build()
-            }
+
+            override fun getOverlaySettings(timeUs: Long) =
+                OverlaySettings.Builder()
+                    .setBackgroundFrameAnchor(0f, 0.72f)
+                    .setOverlayFrameAnchor(0f, 0f)
+                    .setScale(1f, 1f).build()
         }
+
+    private fun styled(value: String): SpannableString {
+        val result = SpannableString(value)
+        if (value.isNotEmpty()) {
+            result.setSpan(ForegroundColorSpan(Color.WHITE), 0,
+                value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            result.setSpan(BackgroundColorSpan(Color.argb(175, 0, 0, 0)),
+                0, value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            result.setSpan(StyleSpan(Typeface.BOLD), 0,
+                value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return result
     }
 
-    private fun createTemplateColorEffect(template: AppliedTemplate): RgbMatrix { val t = template.sanitized(); val k = t.brightness * t.contrast; val s = t.saturation; val sr = (1f - s) * 0.2126f; val sg = (1f - s) * 0.7152f; val sb = (1f - s) * 0.0722f; val m = floatArrayOf((sr + s) * k, sg * k, sb * k, 0f, sr * k, (sg + s) * k, sb * k, 0f, sr * k, sg * k, (sb + s) * k, 0f, 0f, 0f, 0f, 1f); return object : RgbMatrix { override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray = m } }; private fun createTimestampFadeEffect(durationMs: Long, fadeDurationMs: Long): RgbMatrix {
-        val safeDurationMs = durationMs.coerceAtLeast(1L)
-        val safeFadeDurationMs = fadeDurationMs.coerceAtLeast(1L)
-            .coerceAtMost(maxOf(1L, safeDurationMs / 2L))
+    private fun createTemplateColorEffect(template: AppliedTemplate): RgbMatrix {
+        val t = template.sanitized()
+        val k = t.brightness * t.contrast
+        val s = t.saturation
+        val r = (1f - s) * 0.2126f
+        val g = (1f - s) * 0.7152f
+        val b = (1f - s) * 0.0722f
+        val matrix = floatArrayOf(
+            (r + s) * k, g * k, b * k, 0f,
+            r * k, (g + s) * k, b * k, 0f,
+            r * k, g * k, (b + s) * k, 0f,
+            0f, 0f, 0f, 1f
+        )
         return object : RgbMatrix {
-            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
-                val currentTimeMs = (presentationTimeUs.coerceAtLeast(0L) / 1_000L)
-                    .coerceIn(0L, safeDurationMs)
-                val fadeIn = (currentTimeMs.toFloat() / safeFadeDurationMs.toFloat()).coerceIn(0f, 1f)
-                val fadeOut = ((safeDurationMs - currentTimeMs).toFloat() /
-                    safeFadeDurationMs.toFloat()).coerceIn(0f, 1f)
-                val brightness = minOf(fadeIn, fadeOut)
-                return floatArrayOf(
-                    brightness, 0f, 0f, 0f,
-                    0f, brightness, 0f, 0f,
-                    0f, 0f, brightness, 0f,
-                    0f, 0f, 0f, 1f
-                )
+            override fun getMatrix(timeUs: Long, useHdr: Boolean) = matrix
+        }
+    }
+
+    private fun createMotionEffect(
+        motion: ClipMotion,
+        durationMs: Long
+    ): MatrixTransformation {
+        val m = motion.sanitized()
+        val duration = durationMs.coerceAtLeast(1L)
+        return MatrixTransformation { timeUs ->
+            val p = ((timeUs.coerceAtLeast(0L) / 1_000L).toFloat() /
+                duration).coerceIn(0f, 1f)
+            val scale = m.startScale + (m.endScale - m.startScale) * p
+            val offset = m.startOffsetX + (m.endOffsetX - m.startOffsetX) * p
+            Matrix().apply {
+                setScale(scale, scale)
+                postTranslate(offset, 0f)
             }
         }
     }
 
-    private fun createMotionEffect(motion: ClipMotion, durationMs: Long): MatrixTransformation { val m = motion.sanitized(); val safeDurationMs = durationMs.coerceAtLeast(1L); return MatrixTransformation { presentationTimeUs -> val progress = ((presentationTimeUs.coerceAtLeast(0L) / 1000L).toFloat() / safeDurationMs.toFloat()).coerceIn(0f, 1f); val scale = m.startScale + (m.endScale - m.startScale) * progress; val offsetX = m.startOffsetX + (m.endOffsetX - m.startOffsetX) * progress; android.graphics.Matrix().apply { setScale(scale, scale); postTranslate(offsetX, 0f) } } }; fun progressPercent(): Int {
+    fun progressPercent(): Int {
         val holder = ProgressHolder()
-        val state = transformer?.getProgress(holder) ?: return 0
-        return if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
-            holder.progress.coerceIn(0, 100)
-        } else {
-            0
-        }
+        return if (transformer?.getProgress(holder) ==
+            Transformer.PROGRESS_STATE_AVAILABLE
+        ) holder.progress.coerceIn(0, 100) else 0
     }
 
     fun cancel() {
@@ -277,40 +289,56 @@ class AutoEditExecutor(
     }
 
     private class GainAudioProcessor(private val gain: Float) : AudioProcessor {
-        private var inputFormat = AudioProcessor.AudioFormat.NOT_SET
-        private var outputBuffer: ByteBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
-        private var inputEnded = false
-        override fun configure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-            inputFormat = if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
-            return inputFormat
+        private var format = AudioProcessor.AudioFormat.NOT_SET
+        private var output = ByteBuffer.allocateDirect(0)
+            .order(ByteOrder.nativeOrder())
+        private var ended = false
+
+        override fun configure(inputAudioFormat: AudioProcessor.AudioFormat)
+            : AudioProcessor.AudioFormat {
+            format = if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT)
+                inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+            return format
         }
-        override fun isActive(): Boolean = inputFormat != AudioProcessor.AudioFormat.NOT_SET && gain < 1f
+
+        override fun isActive() =
+            format != AudioProcessor.AudioFormat.NOT_SET && gain < 1f
+
         override fun queueInput(inputBuffer: ByteBuffer) {
-            val remaining = inputBuffer.remaining()
-            val output = ByteBuffer.allocateDirect(remaining).order(ByteOrder.nativeOrder())
+            val buffer = ByteBuffer.allocateDirect(inputBuffer.remaining())
+                .order(ByteOrder.nativeOrder())
             while (inputBuffer.hasRemaining()) {
-                val sample = inputBuffer.short
-                output.putShort((sample * gain).toInt().coerceIn(-32768, 32767).toShort())
+                buffer.putShort(
+                    (inputBuffer.short * gain).toInt()
+                        .coerceIn(-32768, 32767).toShort()
+                )
             }
-            output.flip()
-            outputBuffer = output
+            buffer.flip()
+            output = buffer
         }
-        override fun queueEndOfStream() { inputEnded = true }
+
+        override fun queueEndOfStream() { ended = true }
+
         override fun getOutput(): ByteBuffer {
-            val output = outputBuffer
-            outputBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
-            return output
+            val result = output
+            output = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+            return result
         }
-        override fun isEnded(): Boolean = inputEnded && !outputBuffer.hasRemaining()
+
+        override fun isEnded() = ended && !output.hasRemaining()
+
         override fun flush() {
-            outputBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
-            inputEnded = false
+            output = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+            ended = false
         }
-        override fun reset() { flush(); inputFormat = AudioProcessor.AudioFormat.NOT_SET }
+
+        override fun reset() {
+            flush()
+            format = AudioProcessor.AudioFormat.NOT_SET
+        }
     }
 
     private companion object {
-        const val DEFAULT_FADE_DURATION_MS = 450L
         const val DEFAULT_BACKGROUND_MUSIC_VOLUME = 0.35f
         const val DEFAULT_TITLE_DURATION_MS = 3_000L
     }
