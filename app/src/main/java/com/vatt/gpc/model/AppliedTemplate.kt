@@ -13,11 +13,11 @@ data class AppliedTemplate(
 ) {
     fun sanitized(): AppliedTemplate = copy(
         fadeDurationMs = fadeDurationMs.coerceIn(0L, 2_000L),
-        backgroundMusicVolume = backgroundMusicVolume.coerceIn(0f, 1f),
+        backgroundMusicVolume = backgroundMusicVolume.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.35f,
         titleDurationMs = titleDurationMs.coerceIn(500L, 10_000L),
-        brightness = brightness.coerceIn(0.5f, 1.5f),
-        contrast = contrast.coerceIn(0.5f, 1.5f),
-        saturation = saturation.coerceIn(0f, 2f)
+        brightness = brightness.takeIf { it.isFinite() }?.coerceIn(0.5f, 1.5f) ?: 1f,
+        contrast = contrast.takeIf { it.isFinite() }?.coerceIn(0.5f, 1.5f) ?: 1f,
+        saturation = saturation.takeIf { it.isFinite() }?.coerceIn(0f, 2f) ?: 1f
     )
     companion object {
         val DEFAULT = AppliedTemplate(id = "default", name = "Mặc định")
