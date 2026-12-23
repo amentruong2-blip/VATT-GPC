@@ -228,7 +228,7 @@ private fun VattGpcApp(onLanguageSelected: () -> Unit = {}) {
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (currentScreen == AppScreen.ONLINE_AI) {
+        } else if (currentScreen == AppScreen.DIAGNOSTICS) { DiagnosticsScreen(onBack = { currentScreen = AppScreen.HOME }, modifier = Modifier.fillMaxSize()) } else if (currentScreen == AppScreen.ONLINE_AI) {
             OnlineAiSettingsScreen(
                 onBack = { currentScreen = AppScreen.HOME },
                 modifier = Modifier.fillMaxSize()
