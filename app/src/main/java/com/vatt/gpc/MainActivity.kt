@@ -806,7 +806,7 @@ private fun DetailScreen(
                                         )
 
                                         if (!outputDir.exists()) {
-                                            outputDir.mkdirs()
+                                            runCatching { outputDir.mkdirs() }
                                         }
 
                                         if (!outputDir.exists()) {
