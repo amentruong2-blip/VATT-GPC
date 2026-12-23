@@ -13,7 +13,7 @@ data class AsrModelDescriptor(
     val licenseUrl: String,
     val requiredFiles: List<String>,
     val sampleRate: Int = 16000,
-    val quantized: Boolean = false
+    val quantized: Boolean = false, val sourceUrl: String? = null
 ) {
     init {
         require(SAFE_ID.matches(id)) { "id model ASR không an toàn." }
@@ -31,7 +31,7 @@ data class AsrModelDescriptor(
                 "Đường dẫn file model không an toàn: $path"
             }
         }
-        require(sampleRate > 0) { "sampleRate phải lớn hơn 0." }
+        require(sourceUrl == null || sourceUrl.startsWith("https://")); require(sampleRate > 0) { "sampleRate phải lớn hơn 0." }
     }
 
     val hasVerifiedChecksum: Boolean
@@ -60,6 +60,6 @@ object VietnameseAsrModel {
             "joiner-epoch-12-avg-8.int8.onnx"
         ),
         sampleRate = 16000,
-        quantized = true
+        quantized = true, sourceUrl = "https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.html"
     )
 }
