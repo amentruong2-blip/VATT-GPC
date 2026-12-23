@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState); AppLogStore.init(this); AppLogStore.installCrashHandler(); AppLogStore.log("APP", "MainActivity created")
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = AccentColor, onPrimary = Color(0xFF101014), background = BackgroundColor, onBackground = MainTextColor, surface = BackgroundColor, onSurface = MainTextColor, surfaceVariant = CardColor, onSurfaceVariant = SubTextColor, surfaceContainer = CardColor, surfaceContainerLow = CardColor, surfaceContainerHigh = CardColor, surfaceContainerHighest = CardColor, outline = Color(0xFF2A2A35), outlineVariant = Color(0xFF2A2A35))) {
+            VattGpcTheme {
                 Box(modifier = Modifier.fillMaxSize().background(BackgroundColor).statusBarsPadding().navigationBarsPadding()) {
                     VattGpcApp(onLanguageSelected = { recreate() })
                 }
