@@ -24,7 +24,7 @@ data class DirectorRequest(
     val subtitles: List<SubtitleSegment> = emptyList(),
     val aspectRatio: EditAspectRatio = EditAspectRatio.PORTRAIT_9_16,
     val removeLongSilence: Boolean = true,
-    val paddingMs: Long = 250L,
+    val paddingMs: Long = 150L,
     val templateId: String? = null
 )
 
