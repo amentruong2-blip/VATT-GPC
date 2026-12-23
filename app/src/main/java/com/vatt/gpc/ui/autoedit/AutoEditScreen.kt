@@ -79,7 +79,7 @@ fun AutoEditScreen(
     var asrLanguage by remember { mutableStateOf(AsrLanguage.VIETNAMESE) }
     var enableMotion by remember { mutableStateOf(true) }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }; var exportPreset by remember { mutableStateOf(ExportPreset.TIKTOK) }
-    var isRunning by remember { mutableStateOf(false) }
+    var isRunning by remember { mutableStateOf(false) }; var exportFailed by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf(tr(AutoEditTextKey.CHOOSE_VIDEO)) }
     var onlineAiSuggestionText by remember { mutableStateOf("") }
@@ -197,7 +197,7 @@ fun AutoEditScreen(
         Button(onClick = {
             val uri = selectedVideo ?: return@Button
             val outputFile = File(File(context.getExternalFilesDir(null), "VATT-GPC/exports"), "VATT_AUTO_${System.currentTimeMillis()}.mp4")
-            isRunning = true; progress = 0; resultPath = ""; status = tr(AutoEditTextKey.STARTING)
+            isRunning = true; exportFailed = false; progress = 0; resultPath = ""; status = tr(AutoEditTextKey.STARTING)
             try {
                 pipeline.run(sourceUri = uri, title = title.ifBlank { "Video Auto Edit" }, aspectRatio = aspectRatio, subtitles = subtitles, outputFile = outputFile, backgroundMusicUri = backgroundMusicUri, backgroundMusicVolume = if (appliedTemplate.id == "default") backgroundMusicVolume else appliedTemplate.sanitized().backgroundMusicVolume, enableVisionAnalysis = enableVision, enableOnlineAi = enableOnlineAi, asrLanguage = asrLanguage, enableMotion = enableMotion, appliedTemplate = appliedTemplate, exportPreset = exportPreset, titleDurationMs = (titleDurationSeconds * 1_000f).toLong(),
                     onProgress = { message, percent -> status = message; progress = percent.coerceIn(0, 100) },
@@ -206,14 +206,14 @@ fun AutoEditScreen(
                         val completed = currentProject?.copy(name = title.ifBlank { "Video Auto Edit" }, outputPath = result.outputFile.absolutePath, outputWidth = result.renderPlan.outputWidth, outputHeight = result.renderPlan.outputHeight, status = ProjectStatus.COMPLETED, progress = 100)
                         val saved = completed?.let { currentProject = it; try { projectStore.save(it, subtitles, result.editPlan) } catch (_: Exception) { false } } ?: false
                         progress = 100; resultPath = result.outputFile.absolutePath; galleryUri = null; galleryPath = ""
-                        Thread { val galleryResult = runCatching { copyExportToGallery(context.applicationContext, result.outputFile) }; Handler(Looper.getMainLooper()).post { galleryResult.onSuccess { saved -> galleryUri = saved.first; galleryPath = saved.second; status = "${tr(AutoEditTextKey.COMPLETED)}: ${saved.second}" }.onFailure { error -> galleryUri = null; galleryPath = ""; status = "${tr(AutoEditTextKey.COMPLETED)}. ${error.message ?: error.javaClass.simpleName}" } } }.start()
+                        Thread { val galleryResult = runCatching { copyExportToGallery(context.applicationContext, result.outputFile) }.recoverCatching { Thread.sleep(500); copyExportToGallery(context.applicationContext, result.outputFile) }; Handler(Looper.getMainLooper()).post { galleryResult.onSuccess { saved -> galleryUri = saved.first; galleryPath = saved.second; status = "${tr(AutoEditTextKey.COMPLETED)}: ${saved.second}" }.onFailure { error -> galleryUri = null; galleryPath = ""; status = "${tr(AutoEditTextKey.COMPLETED)}. ${error.message ?: error.javaClass.simpleName}" } } }.start()
                         qualityText = result.exportQualityReport?.let { q -> (if (q.passed) "Quality: OK " else "Quality: CHECK ${q.issues.joinToString()} ") + "${q.width}x${q.height} ${q.durationMs}ms ${q.fileSizeBytes} bytes" } ?: ""
                         onlineAiSuggestionText = result.onlineAiSuggestions.let { s -> listOf(s.summary, if (s.suggestedTitle.isNotBlank()) "AI title: ${s.suggestedTitle}" else "", if (s.subtitleCorrections.isNotEmpty()) "AI subtitle corrections: ${s.subtitleCorrections.size}" else "", if (s.cutPointsMs.isNotEmpty()) "AI cut points (ms): ${s.cutPointsMs.joinToString()}" else "").filter { it.isNotBlank() }.joinToString(" | ") }
                         status = "${tr(AutoEditTextKey.COMPLETED)}: ${result.editPlan.clips.size} clips, ${result.editPlan.estimatedDurationMs / 1000}s, ${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (saved) " Project saved." else " Project save failed; exported file retained."
                     },
-                    onError = { isRunning = false; status = "${tr(AutoEditTextKey.FAILED)}: $it" })
-            } catch (e: Exception) { isRunning = false; status = "${tr(AutoEditTextKey.FAILED)}: ${e.message ?: e.javaClass.simpleName}" }
-        }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else stringResource(R.string.auto_edit_start)) }
+                    onError = { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: $it" })
+            } catch (e: Exception) { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: ${e.message ?: e.javaClass.simpleName}" }
+        }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else if (exportFailed) "Retry" else stringResource(R.string.auto_edit_start)) }
         if (isRunning) {
             LinearProgressIndicator(progress = { progress.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = { pipeline.cancel(); isRunning = false; status = tr(AutoEditTextKey.CANCEL) }, modifier = Modifier.fillMaxWidth()) { Text(tr(AutoEditTextKey.CANCEL)) }
