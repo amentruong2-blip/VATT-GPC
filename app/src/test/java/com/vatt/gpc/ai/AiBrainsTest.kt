@@ -74,4 +74,4 @@ class AiBrainsTest {
         )
         assertTrue(result is AiResult.Failure)
     }
-}
+@Test fun directorBrain_fallsBackToFullClipWithoutSpeech() { val result = com.vatt.gpc.ai.director.DirectorBrain().execute(com.vatt.gpc.ai.director.DirectorRequest(title = "Test", sourceUri = "content://test/video", sourceDurationMs = 10_000L)); assertTrue(result is AiResult.Success); val plan = (result as AiResult.Success).output; assertEquals(1, plan.clips.size); assertEquals(0L, plan.clips.first().startMs); assertEquals(10_000L, plan.clips.first().endMs) } }
