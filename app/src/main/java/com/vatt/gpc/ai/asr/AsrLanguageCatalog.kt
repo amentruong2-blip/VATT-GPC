@@ -24,7 +24,7 @@ data class AsrLanguageInfo(
         }
     }
     val canRunOffline: Boolean
-        get() = availability == AsrModelAvailability.MODEL_AVAILABLE
+        get() = availability == AsrModelAvailability.MODEL_AVAILABLE; fun availabilityLabel(localeTag: String?): String { val tag = localeTag?.trim()?.replace('_', '-')?.lowercase().orEmpty(); val index = when { tag.startsWith("vi") -> 0; tag.startsWith("hi") -> 2; tag.startsWith("zh") -> 3; tag.startsWith("es") -> 4; tag.startsWith("ja") -> 5; tag.startsWith("ko") -> 6; tag.startsWith("ar") -> 7; else -> 1 }; val available = arrayOf("Sẵn sàng ngoại tuyến", "Offline ready", "ऑफ़लाइन उपलब्ध", "离线可用", "Disponible sin conexión", "オフライン利用可能", "오프라인 사용 가능", "متاح دون اتصال"); val unavailable = arrayOf("Chưa xác minh mô hình", "Model not verified", "मॉडल सत्यापित नहीं", "模型尚未验证", "Modelo no verificado", "モデル未検証", "모델 미검증", "النموذج غير موثّق"); return if (canRunOffline) available[index] else unavailable[index] }
 }
 
 object AsrLanguageCatalog {
