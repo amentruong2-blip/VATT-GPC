@@ -369,7 +369,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
             stringResource(R.string.online_ai_settings_title),
             stringResource(R.string.online_ai_settings_description)
         ) {
-            onOpen(AppScreen.ONLINE_AI) }; VattHomeCard("🩺", stringResource(R.string.diagnostics_title), stringResource(R.string.diagnostics_description)) { onOpen(AppScreen.DIAGNOSTICS)
+            onOpen(AppScreen.ONLINE_AI) };        VattHomeCard("🩺", stringResource(R.string.diagnostics_title), stringResource(R.string.diagnostics_description)) { onOpen(AppScreen.DIAGNOSTICS)
         }
         VattHomeCard(
             "🌐",
