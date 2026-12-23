@@ -516,7 +516,7 @@ private fun DetailScreen(
     }
 
     val title = when (screen) {
-        AppScreen.AUTO_VIDEO -> "🎬 Tạo video tự động"
+        AppScreen.AUTO_VIDEO -> "🎬 ${stringResource(R.string.auto_edit_title)}"
         AppScreen.AI_STUDIO -> "🧠 ${stringResource(R.string.ai_studio_title)}"
         AppScreen.TEMPLATE_STUDIO -> "🎨 ${stringResource(R.string.template_title)}"
         AppScreen.MY_PROJECTS -> "📁 ${stringResource(R.string.projects_title)}"
@@ -525,7 +525,7 @@ private fun DetailScreen(
 
     val description = when (screen) {
         AppScreen.AUTO_VIDEO ->
-            "Chọn video nguồn để bắt đầu biên tập."
+            stringResource(R.string.auto_edit_choose_video)
         AppScreen.AI_STUDIO ->
             stringResource(R.string.home_ai_studio_description)
         AppScreen.TEMPLATE_STUDIO ->
@@ -574,7 +574,7 @@ private fun DetailScreen(
                     )
                 ) {
                     Text(
-                        "📂 Chọn video từ điện thoại",
+                        "📂 ${stringResource(R.string.auto_edit_choose_video)}",
                         color = BackgroundColor
                     )
                 }
