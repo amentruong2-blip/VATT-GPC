@@ -61,7 +61,7 @@ class AutoEditPipeline(private val context: Context) {
                 val metadata = readMetadata(sourceUri)
                 val visionFrames = if (enableVisionAnalysis) {
                     postProgress(onProgress, "${localized("Vision")}: ${progressText(AutoEditTextKey.RUNNING)}", 10)
-                    VideoFrameSampler(context).sampleFrames(sourceUri, maxFrames = visionFrameCount).getOrElse { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: Vision; continuing without image analysis", 12); emptyList() }.also { postProgress(onProgress, "${localized("Vision")}: ${it.size} ${localized("frames")}", 12) }
+                    VideoFrameSampler(context).sampleFrames(sourceUri, maxFrames = visionFrameCount).getOrElse { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: ${localized("Vision")}; ${localized("continuing without image analysis")}", 12); emptyList() }.also { postProgress(onProgress, "${localized("Vision")}: ${it.size} ${localized("frames")}", 12) }
                 } else emptyList()
                 val visionReport: VisionAnalysisReport? = if (visionFrames.isNotEmpty()) try {
                     val samples = visionFrames.mapNotNull { frame -> try {
