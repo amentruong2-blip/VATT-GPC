@@ -527,7 +527,7 @@ private fun DetailScreen(
         AppScreen.AUTO_VIDEO ->
             "Chọn video nguồn để bắt đầu biên tập."
         AppScreen.AI_STUDIO ->
-            "Trung tâm quản lý 8 bộ não AI."
+            stringResource(R.string.home_ai_studio_description)
         AppScreen.TEMPLATE_STUDIO ->
             stringResource(R.string.home_template_description)
         AppScreen.MY_PROJECTS ->
