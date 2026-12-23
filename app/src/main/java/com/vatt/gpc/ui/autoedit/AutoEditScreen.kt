@@ -119,12 +119,12 @@ fun AutoEditScreen(
                     isDownloadingAsrModel = false
                     isAsrModelInstalled = checkAsrModelInstalled()
                     result.fold(onSuccess = { asrDownloadProgress = 200; asrModelStatus = tr(AutoEditTextKey.MODEL_INSTALLED) },
-                        onFailure = { asrModelStatus = "${tr(AutoEditTextKey.FAILED)}: ${it.message ?: it.javaClass.simpleName}" })
+                        onFailure = { asrModelStatus = it.message?.takeIf(String::isNotBlank)?.let { detail -> "${tr(AutoEditTextKey.FAILED)}: $detail" } ?: tr(AutoEditTextKey.FAILED) })
                 }
             }
         } catch (e: Exception) {
             isDownloadingAsrModel = false
-            asrModelStatus = "${tr(AutoEditTextKey.FAILED)}: ${e.message ?: e.javaClass.simpleName}"
+            asrModelStatus = e.message?.takeIf(String::isNotBlank)?.let { detail -> "${tr(AutoEditTextKey.FAILED)}: $detail" } ?: tr(AutoEditTextKey.FAILED)
         }
     }
     DisposableEffect(asrDownloadExecutor) { onDispose { asrDownloadExecutor.shutdownNow() } }
