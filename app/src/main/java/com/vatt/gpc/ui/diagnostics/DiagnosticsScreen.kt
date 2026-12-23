@@ -28,6 +28,6 @@ fun DiagnosticsScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modifie
             Button(onClick = { logText = AppLogStore.read() }) { Text("Làm mới") }
             OutlinedButton(onClick = { AppLogStore.clear(); logText = "" }) { Text("Xoá log") }
         }
-        Text(if (logText.isBlank()) "Chưa có log." else logText, Modifier.verticalScroll(rememberScrollState()))
+        Text(if (logText.isBlank()) "Chưa có log." else logText, Modifier.weight(1f).verticalScroll(rememberScrollState()))
     }
 }
