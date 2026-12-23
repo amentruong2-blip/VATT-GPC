@@ -124,10 +124,10 @@ fun TemplateStudioScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.template_apply_to_auto_edit)); AppliedTemplate.PRESETS.forEach { preset -> Button(onClick = { onApplyTemplate(preset.sanitized()) }) { Text(stringResource(R.string.template_use_preset, preset.name)) } }; TextButton(onClick = onBack) {
-            Text("← Quay lại", color = VattSecondary)
+            Text("← " + stringResource(R.string.common_back), color = VattSecondary)
         }
         Text(
-            text = "Template Studio",
+            text = stringResource(R.string.template_title),
             color = VattTextPrimary,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold
@@ -142,7 +142,7 @@ fun TemplateStudioScreen(
             onClick = { videoPicker.launch(arrayOf("video/*")) },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (selectedVideo == null) "Chọn video" else "Chọn video khác")
+            Text(if (selectedVideo == null) stringResource(R.string.template_choose_video) else "Chọn video khác")
         }
         Text(status, color = VattTextSecondary, fontSize = 14.sp)
         if (selectedVideo != null && videoWidth > 0) {
@@ -220,7 +220,7 @@ fun TemplateStudioScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Phân tích template")
+            Text(stringResource(R.string.template_analyze))
         }
 
         if (error.isNotBlank()) {
