@@ -177,7 +177,7 @@ class AutoEditExecutor(private val context: Context) {
                 audioSequences = audioSequences,
                 fadeDurationMs = template.fadeDurationMs
             )
-            val selectedPreset = exportPreset ?: if (renderPlan.outputHeight > renderPlan.outputWidth) ExportPreset.TIKTOK else ExportPreset.YOUTUBE; val exportConfig = ExportEngine().presetConfig(selectedPreset, outputFile.absolutePath); val encoderFactory = DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(exportConfig.videoBitrate).build()).setRequestedAudioEncoderSettings(AudioEncoderSettings.Builder().setBitrate(exportConfig.audioBitrate).build()).build(); val created = Transformer.Builder(context).setEncoderFactory(encoderFactory)
+            val selectedPreset = exportPreset ?: if (renderPlan.outputHeight > renderPlan.outputWidth) ExportPreset.TIKTOK else ExportPreset.YOUTUBE; val exportConfig = ExportEngine().presetConfig(selectedPreset, outputFile.absolutePath); val encoderFactory = DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(exportConfig.videoBitrate).build()).setRequestedAudioEncoderSettings(AudioEncoderSettings.Builder().setBitrate(exportConfig.audioBitrate).build()).build(); val created = Transformer.Builder(context).setEncoderFactory(encoderFactory).setVideoMimeType(exportConfig.videoCodecMime).setAudioMimeType(exportConfig.audioCodecMime)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(
                         composition: Composition,
