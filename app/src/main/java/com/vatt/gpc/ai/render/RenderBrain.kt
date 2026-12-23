@@ -30,8 +30,8 @@ data class RenderPlan(
     val warnings: List<String> = emptyList()
 )
 
-private fun fpsWarning(source: Int, target: Int): String { val m = mapOf("vi" to "FPS nguồn $source sẽ được chuyển thành $target FPS khi xuất.", "en" to "Source FPS $source will be converted to $target FPS on export.", "hi" to "निर्यात के समय स्रोत FPS $source को $target FPS में बदला जाएगा।", "zh" to "导出时，源 FPS $source 将转换为 $target FPS。", "es" to "Los FPS de origen $source se convertirán a $target FPS al exportar.", "ja" to "書き出し時に元のFPS $sourceを$target FPSに変換します。", "ko" to "내보내기 시 원본 FPS $source가 $target FPS로 변환됩니다.", "ar" to "عند التصدير سيتم تحويل معدل الإطارات المصدر $source إلى $target."); return m[Locale.getDefault().language] ?: m.getValue("en") }; class RenderBrain : AiBrain<RenderRequest, RenderPlan> {
-    class RenderBrain : AiBrain<RenderRequest, RenderPlan> { override val id: AiBrainId = AiBrainId.RENDER
+private fun fpsWarning(source: Int, target: Int): String { val m = mapOf("vi" to "FPS nguồn ${source} sẽ được chuyển thành ${target} FPS khi xuất.", "en" to "Source FPS ${source} will be converted to ${target} FPS on export.", "hi" to "निर्यात के समय स्रोत FPS ${source} को ${target} FPS में बदला जाएगा।", "zh" to "导出时，源 FPS ${source} 将转换为 ${target} FPS。", "es" to "Los FPS de origen ${source} se convertirán a ${target} FPS al exportar.", "ja" to "書き出し時に元のFPS ${source}を${target} FPSに変換します。", "ko" to "내보내기 시 원본 FPS ${source}가 ${target} FPS로 변환됩니다.", "ar" to "عند التصدير سيتم تحويل معدل الإطارات المصدر ${source} إلى ${target}."); return m[Locale.getDefault().language] ?: m.getValue("en") }; class RenderBrain : AiBrain<RenderRequest, RenderPlan> {
+    } class RenderBrain : AiBrain<RenderRequest, RenderPlan> { override val id: AiBrainId = AiBrainId.RENDER
     override val capabilities: Set<AiCapability> = setOf(AiCapability.PLAN_RENDER)
 
     override fun availability(): AiAvailability = AiAvailability.Available(
