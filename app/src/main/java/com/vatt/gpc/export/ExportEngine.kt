@@ -18,7 +18,7 @@ enum class ExportPreset { CUSTOM, TIKTOK, YOUTUBE, YOUTUBE_SHORTS }; data class 
     val frameRate: Int = 30,
     val videoBitrate: Int = 8_000_000,
     val audioBitrate: Int = 192_000,
-    val outputPath: String = "", val preset: ExportPreset = ExportPreset.CUSTOM, val outputWidth: Int = 1920, val outputHeight: Int = 1080
+    val outputPath: String = "", val preset: ExportPreset = ExportPreset.CUSTOM, val outputWidth: Int = 1920, val outputHeight: Int = 1080, val videoCodecMime: String = "video/avc", val audioCodecMime: String = "audio/mp4a-latm"
 )
 
 class ExportEngine {
@@ -45,7 +45,7 @@ class ExportEngine {
         if (config.outputWidth <= 0 || config.outputWidth % 2 != 0) errors.add("Chieu rong xuat khong hop le"); if (config.outputHeight <= 0 || config.outputHeight % 2 != 0) errors.add("Chieu cao xuat khong hop le"); return errors
     }
 
-    fun tiktokConfig(outputPath: String) = ExportConfig(outputPath = outputPath, preset = ExportPreset.TIKTOK, outputWidth = 1080, outputHeight = 1920, frameRate = 30, videoBitrate = 12_000_000, audioBitrate = 192_000); fun youtubeConfig(outputPath: String) = ExportConfig(outputPath = outputPath, preset = ExportPreset.YOUTUBE, outputWidth = 1920, outputHeight = 1080, frameRate = 30, videoBitrate = 16_000_000, audioBitrate = 192_000); fun youtubeShortsConfig(outputPath: String) = ExportConfig(outputPath = outputPath, preset = ExportPreset.YOUTUBE_SHORTS, outputWidth = 1080, outputHeight = 1920, frameRate = 30, videoBitrate = 12_000_000, audioBitrate = 192_000); fun resolution(config: ExportConfig): Pair<Int, Int> {
+    fun presetConfig(preset: ExportPreset, outputPath: String): ExportConfig = when (preset) { ExportPreset.TIKTOK -> ExportConfig(outputPath = outputPath, preset = preset, outputWidth = 1080, outputHeight = 1920, frameRate = 30, videoBitrate = 12_000_000, audioBitrate = 192_000); ExportPreset.YOUTUBE -> ExportConfig(outputPath = outputPath, preset = preset, outputWidth = 1920, outputHeight = 1080, frameRate = 30, videoBitrate = 16_000_000, audioBitrate = 192_000); ExportPreset.YOUTUBE_SHORTS -> ExportConfig(outputPath = outputPath, preset = preset, outputWidth = 1080, outputHeight = 1920, frameRate = 30, videoBitrate = 10_000_000, audioBitrate = 160_000); ExportPreset.CUSTOM -> ExportConfig(outputPath = outputPath, preset = preset) }; fun tiktokConfig(outputPath: String) = ExportConfig(outputPath = outputPath, preset = ExportPreset.TIKTOK, outputWidth = 1080, outputHeight = 1920, frameRate = 30, videoBitrate = 12_000_000, audioBitrate = 192_000); fun youtubeConfig(outputPath: String) = ExportConfig(outputPath = outputPath, preset = ExportPreset.YOUTUBE, outputWidth = 1920, outputHeight = 1080, frameRate = 30, videoBitrate = 16_000_000, audioBitrate = 192_000); fun youtubeShortsConfig(outputPath: String) = ExportConfig(outputPath = outputPath, preset = ExportPreset.YOUTUBE_SHORTS, outputWidth = 1080, outputHeight = 1920, frameRate = 30, videoBitrate = 12_000_000, audioBitrate = 192_000); fun resolution(config: ExportConfig): Pair<Int, Int> {
         if (config.preset != ExportPreset.CUSTOM) return Pair(config.outputWidth, config.outputHeight); return when (config.quality) {
             ExportQuality.HD_720 -> Pair(1280, 720)
             ExportQuality.FULL_HD_1080 -> Pair(1920, 1080)
