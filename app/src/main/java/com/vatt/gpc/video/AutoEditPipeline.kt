@@ -74,8 +74,8 @@ class AutoEditPipeline(private val context: Context) {
                 } catch (_: Throwable) { null } else null
                 val onlineAiSummary: String? = if (enableOnlineAi && visionFrames.isNotEmpty()) try {
                     postProgress(onProgress, "${localized("Online AI")}: ${text(AutoEditTextKey.RUNNING)}", 13)
-                    runBlocking { OnlineAiClient(context).analyzeFrames("Return only JSON with keys summary, suggestedTitle, subtitleCorrections (startMs, endMs, text), and cutPointsMs. Briefly describe the video, suggest a title, subtitle corrections, and scene cut points.", visionFrames) }.getOrElse { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: Online AI; continuing export", 13); null }
-                } catch (_: Throwable) { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: Online AI; continuing export", 13); null } else null
+                    runBlocking { OnlineAiClient(context).analyzeFrames("Return only JSON with keys summary, suggestedTitle, subtitleCorrections (startMs, endMs, text), and cutPointsMs. Briefly describe the video, suggest a title, subtitle corrections, and scene cut points.", visionFrames) }.getOrElse { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: ${localized("Online AI")}; ${localized("continuing without online suggestions")}", 13); null }
+                } catch (_: Throwable) { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: ${localized("Online AI")}; ${localized("continuing without online suggestions")}", 13); null } else null
                 val onlineAiSuggestions = OnlineAiEditSuggestions.parse(onlineAiSummary)
                 postProgress(onProgress, progressText(AutoEditTextKey.RUNNING, "Audio analysis"), 15)
                 val pcm = AudioPcmExtractor(context).extractMono16k(sourceUri)
