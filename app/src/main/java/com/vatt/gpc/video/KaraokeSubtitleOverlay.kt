@@ -46,7 +46,7 @@ class KaraokeSubtitleOverlay(
         val word = words[(progress * words.size).toInt().coerceIn(0, words.lastIndex)]
         applyHighlight(result, word.start, word.end, alpha); return result
     }
-    override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings = OverlaySettings.Builder().setBackgroundFrameAnchor(0f, 0.72f).setOverlayFrameAnchor(0f, 0f).setScale(1f, 1f).build()
+    override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings { val timeMs = presentationTimeUs.coerceAtLeast(0L) / 1_000L; val active = preparedSegments.firstOrNull { timeMs >= it.startMs && timeMs < it.endMs }; val progress = if (active == null) 1f else ((timeMs - active.startMs).toFloat() / 140f).coerceIn(0f, 1f); val scale = 0.94f + 0.06f * progress; return OverlaySettings.Builder().setBackgroundFrameAnchor(0f, 0.72f).setOverlayFrameAnchor(0f, 0f).setScale(scale, scale).build() }
     private fun buildTimedWordGroups(segments: List<SubtitleSegment>): List<PreparedSegment> {
         val result = mutableListOf<PreparedSegment>(); val group = mutableListOf<SubtitleSegment>()
         fun flushGroup() {
