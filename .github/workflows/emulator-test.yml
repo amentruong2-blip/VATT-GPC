@@ -6,7 +6,7 @@ on:
 jobs:
   emulator-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,30 +16,28 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
-      
-        
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Configure x86_64 debug ABI only
+        run: sed -i 's/arm64-v8a/x86_64/g' app/build.gradle.kts
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run emulator smoke test
+      - name: Run connected instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            mkdir -p emulator-artifacts; APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1); echo "APK=$APK" | tee emulator-artifacts/result.txt; adb wait-for-device; adb install -r "$APK" > emulator-artifacts/install.txt 2>&1 || true; cat emulator-artifacts/install.txt; if grep -q Success emulator-artifacts/install.txt; then adb shell am start -n com.vatt.gpc/.MainActivity | tee -a emulator-artifacts/result.txt; sleep 8; adb shell pidof com.vatt.gpc | tee -a emulator-artifacts/result.txt; adb exec-out screencap -p > emulator-artifacts/screenshot.png; adb logcat -d > emulator-artifacts/logcat.txt; adb shell pidof com.vatt.gpc > /dev/null; else echo "Install skipped arm64 ABI" | tee -a emulator-artifacts/result.txt; adb exec-out screencap -p > emulator-artifacts/screenshot.png; adb logcat -d > emulator-artifacts/logcat.txt; fi
-
-      - name: Upload emulator artifacts
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: Upload instrumentation reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-smoke-artifacts
-          path: emulator-artifacts/
+          name: instrumentation-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
           if-no-files-found: warn
