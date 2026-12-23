@@ -861,8 +861,8 @@ private fun DetailScreen(
                                                         ) {
                                                             isExporting = false
                                                             exportStatus =
-                                                                "Lỗi xuất video: ${
-                                                                    exportException.message
+                                                                "${context.getString(R.string.export_error_prefix)} ${
+                                                                    exportException.message ?: context.getString(R.string.export_error_unknown)
                                                                 }"
                                                         }
                                                     }
