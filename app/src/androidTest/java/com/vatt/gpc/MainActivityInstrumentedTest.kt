@@ -107,7 +107,7 @@ class MainActivityInstrumentedTest {
             val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             assertTrue("Output duration was not readable", duration > 0L)
             assertTrue("Output width was not readable", width > 0)
-            assertTrue("Output height was not readable", height > 0); val probe = probeVideo(output); assertEquals("video/avc", probe.mime); assertTrue("Invalid output dimensions: ${probe.width}x${probe.height}", probe.width > 0 && probe.height > 0); assertTrue("Too few video samples: ${probe.samples}", probe.samples >= 10); assertTrue("Measured FPS out of range: ${probe.measuredFps}", probe.measuredFps in 5.0..60.0)
+            assertTrue("Output height was not readable", height > 0); val probe = probeVideo(output); assertEquals("video/avc", probe.mime); assertTrue("Invalid output dimensions: ${probe.width}x${probe.height}", probe.width > 0 && probe.height > 0); assertTrue("Too few video samples: ${probe.samples}", probe.samples >= 27); assertTrue("Output FPS drifted from 15fps source: ${probe.measuredFps}", probe.measuredFps in 13.5..16.5)
         } finally {
             retriever.release()
             instrumentation.runOnMainSync { transformer.cancel() }
