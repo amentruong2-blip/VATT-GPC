@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll;import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,7 +23,7 @@ fun DiagnosticsScreen(onBack: (() -> Unit)? = null, modifier: Modifier = Modifie
     var logText by remember { mutableStateOf(AppLogStore.read()) }
     Column(modifier.fillMaxSize().padding(16.dp)) {
         Text(stringResource(R.string.diagnostics_title))
-        Row {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
             if (onBack != null) OutlinedButton(onClick = onBack) { Text(stringResource(R.string.diagnostics_back)) }
             Button(onClick = { logText = AppLogStore.read() }) { Text(stringResource(R.string.diagnostics_refresh)) }
             OutlinedButton(onClick = { AppLogStore.clear(); logText = "" }) { Text(stringResource(R.string.diagnostics_clear_log)) }
