@@ -197,7 +197,7 @@ class AutoEditExecutor(private val context: Context) {
                         exportException: ExportException
                     ) {
                         transformer = null
-                        onError(exportException.message
+                        runCatching { if (outputFile.exists()) outputFile.delete() }; onError(exportException.message
                             ?: exportException.javaClass.simpleName)
                     }
                 }).build()
@@ -205,7 +205,7 @@ class AutoEditExecutor(private val context: Context) {
             created.start(composition, outputFile.absolutePath)
         } catch (error: Exception) {
             transformer = null
-            onError(error.message ?: error.javaClass.simpleName)
+            runCatching { if (outputFile.exists()) outputFile.delete() }; onError(error.message ?: error.javaClass.simpleName)
         }
     }
 
