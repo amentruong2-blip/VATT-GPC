@@ -163,9 +163,7 @@ class AutoEditExecutor(private val context: Context) {
                             EditedMediaItem.Builder(MediaItem.fromUri(uri))
                                 .setDurationUs(durationUs)
                                 .setEffects(Effects(
-                                    listOf(GainAudioProcessor(
-                                        backgroundMusicVolume.coerceIn(0f, 1f)
-                                    )),
+                                    listOf(AudioDuckingProcessor(speechWindowsMs = mapSpeechWindowsToOutputTimeline(timeline, speechSegments), baseGain = effectiveMusicVolume, duckGain = (effectiveMusicVolume * 0.45f).coerceIn(0f, 1f))),
                                     emptyList()
                                 )).build()
                         )
