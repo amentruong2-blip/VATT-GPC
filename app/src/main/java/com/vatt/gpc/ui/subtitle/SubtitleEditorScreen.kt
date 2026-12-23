@@ -62,7 +62,7 @@ fun SubtitleEditorScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "BIÊN TẬP PHỤ ĐỀ",
+            text = stringResource(R.string.subtitle_title),
             style = MaterialTheme.typography.headlineSmall
         )
 
@@ -136,7 +136,7 @@ fun SubtitleEditorScreen(
 
         if (state.isEmpty) {
             Text(
-                text = "Chưa có đoạn phụ đề. Hãy thêm đoạn mới hoặc nhập SRT."
+                text = stringResource(R.string.subtitle_empty)
             )
         }
 
@@ -248,7 +248,7 @@ fun SubtitleEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Xóa đoạn phụ đề đang chọn",
+                    text = stringResource(R.string.subtitle_delete_segment),
                     color = MaterialTheme.colorScheme.error
                 )
             }
