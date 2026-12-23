@@ -22,4 +22,4 @@ class ExportQualityInspectorTest {
         assertFalse(report.passed)
         assertTrue(report.issues.contains("missing_file"))
     }
-}
+@Test fun invalidExportMetadataFails() { val report = ExportQualityInspector.evaluate(true, 0L, 0, 0, 0L, false, false); assertFalse(report.passed); assertTrue(report.issues.containsAll(listOf("empty_file", "missing_video", "missing_duration", "missing_audio"))) } }
