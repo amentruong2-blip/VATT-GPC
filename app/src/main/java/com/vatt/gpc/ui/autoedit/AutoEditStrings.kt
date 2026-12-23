@@ -1,4 +1,4 @@
-package com.vatt.gpc.ui.autoedit
+package com.vatt.gpc.ui.autoedit;import java.util.Locale
 
 enum class AutoEditTextKey {
     BACK, TITLE, DESCRIPTION, PROJECT_TITLE, TITLE_DURATION, CHOOSE_VIDEO,
@@ -34,7 +34,7 @@ object AutoEditStrings {
     }
 
     private fun normalizeLanguageTag(languageTag: String?): String {
-        val raw = languageTag?.trim()?.replace('_', '-')?.lowercase().orEmpty()
+        val raw = languageTag?.trim()?.replace('_', '-')?.lowercase(Locale.ROOT).orEmpty()
         return when {
             raw == "zh-rcn" || raw == "zh-r-cn" || raw == "zh-cn" || raw.startsWith("zh-hans") -> "zh-rCN"
             raw.startsWith("vi") -> "vi"
