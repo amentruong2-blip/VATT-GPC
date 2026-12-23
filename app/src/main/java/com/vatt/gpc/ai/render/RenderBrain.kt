@@ -58,7 +58,7 @@ class RenderBrain : AiBrain<RenderRequest, RenderPlan> {
         if (request.availableRamMb < 2048L) {
             warnings += "RAM khả dụng thấp, nên đóng ứng dụng khác trước khi xuất."
         }
-        val frameRate = request.sourceFps.coerceIn(24, 30)
+        val frameRate = request.sourceFps.coerceIn(24, 30); if (frameRate != request.sourceFps) { warnings += "FPS nguồn ${request.sourceFps} sẽ được chuyển thành ${frameRate} FPS khi xuất." }
         val pixels = outputWidth.toLong() * outputHeight.toLong()
         val videoBitrate = when {
             pixels >= 1920L * 1080L -> 12_000_000
