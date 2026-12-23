@@ -73,7 +73,7 @@ fun AutoEditScreen(
     var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
     var backgroundMusicVolume by remember { mutableFloatStateOf(0.35f) }
     var titleDurationSeconds by remember { mutableFloatStateOf(3f) }
-    var title by remember { mutableStateOf("Video Auto Edit") }
+    var title by remember { mutableStateOf(tr(AutoEditTextKey.TITLE)) }
     var enableVision by remember { mutableStateOf(false) }
     var enableOnlineAi by remember { mutableStateOf(false) }
     var asrLanguage by remember { mutableStateOf(AsrLanguage.VIETNAMESE) }
