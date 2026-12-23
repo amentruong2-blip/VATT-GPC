@@ -12,7 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource; import androidx.compose.ui.unit.dp; import com.vatt.gpc.R
 import com.vatt.gpc.model.SubtitleSegment
 
 @Composable
@@ -46,9 +46,9 @@ fun SubtitleSegmentCard(
             ) {
                 Text(
                     text = if (selected) {
-                        "Đang chọn"
+                        stringResource(R.string.subtitle_editor_selected)
                     } else {
-                        "Đoạn phụ đề"
+                        stringResource(R.string.subtitle_editor_segment)
                     },
                     style = MaterialTheme.typography.labelMedium
                 )
@@ -67,7 +67,7 @@ fun SubtitleSegmentCard(
 
             Text(
                 text = segment.text.ifBlank {
-                    "(Chưa có nội dung)"
+                    stringResource(R.string.subtitle_editor_empty_content)
                 },
                 style = MaterialTheme.typography.bodyLarge
             )
