@@ -78,7 +78,7 @@ fun AutoEditScreen(
     var enableOnlineAi by remember { mutableStateOf(false) }
     var asrLanguage by remember { mutableStateOf(AsrLanguage.VIETNAMESE) }
     var enableMotion by remember { mutableStateOf(true) }
-    var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }
+    var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }; var exportPreset by remember { mutableStateOf(ExportPreset.TIKTOK) }
     var isRunning by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf(tr(AutoEditTextKey.CHOOSE_VIDEO)) }
@@ -165,7 +165,7 @@ fun AutoEditScreen(
         Text(asrModelStatus)
         OutlinedTextField(title, { title = it }, label = { Text(tr(AutoEditTextKey.PROJECT_TITLE)) }, modifier = Modifier.fillMaxWidth(), enabled = !isRunning)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { aspectRatio = EditAspectRatio.PORTRAIT_9_16 }, enabled = !isRunning) { Text((if (aspectRatio == EditAspectRatio.PORTRAIT_9_16) "✓ " else "") + stringResource(R.string.auto_edit_portrait)) }
+            OutlinedButton(onClick = { exportPreset = ExportPreset.TIKTOK; aspectRatio = EditAspectRatio.PORTRAIT_9_16 }, enabled = !isRunning) { Text((if (exportPreset == ExportPreset.TIKTOK) "✓ " else "") + "TikTok") }; OutlinedButton(onClick = { exportPreset = ExportPreset.YOUTUBE; aspectRatio = EditAspectRatio.LANDSCAPE_16_9 }, enabled = !isRunning) { Text((if (exportPreset == ExportPreset.YOUTUBE) "✓ " else "") + "YouTube") }; OutlinedButton(onClick = { exportPreset = ExportPreset.YOUTUBE_SHORTS; aspectRatio = EditAspectRatio.PORTRAIT_9_16 }, enabled = !isRunning) { Text((if (exportPreset == ExportPreset.YOUTUBE_SHORTS) "✓ " else "") + "Shorts") }; OutlinedButton(onClick = { aspectRatio = EditAspectRatio.PORTRAIT_9_16 }, enabled = !isRunning) { Text((if (aspectRatio == EditAspectRatio.PORTRAIT_9_16) "✓ " else "") + stringResource(R.string.auto_edit_portrait)) }
             OutlinedButton(onClick = { aspectRatio = EditAspectRatio.LANDSCAPE_16_9 }, enabled = !isRunning) { Text((if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ " else "") + stringResource(R.string.auto_edit_landscape)) }
         }
         if (title.isNotBlank()) {
