@@ -123,4 +123,4 @@ class NewAiBrainsTest {
         }
         assertTrue(report.issuesFixed.isNotEmpty())
     }
-}
+@Test fun visionBrain_sortsFramesAndSuppressesRapidCuts() { val dark = listOf(0.9, 0.1); val bright = listOf(0.1, 0.9); val result = VisionBrain().execute(VisionAnalysisRequest(frames = listOf(FrameSample(1_200L, dark, 0.1), FrameSample(0L, dark, 0.1), FrameSample(1_000L, bright, 0.9)), sceneCutThreshold = 0.35, minSceneDurationMs = 500L)); assertTrue(result is AiResult.Success); val report = (result as AiResult.Success).output; assertEquals(listOf(1_000L), report.sceneCutsMs); assertEquals(listOf(0L, 1_000L), report.keyframeTimesMs); assertTrue(report.warnings.any { it.contains("sắp xếp lại") }); assertTrue(report.warnings.any { it.contains("quá gần") }) } }
