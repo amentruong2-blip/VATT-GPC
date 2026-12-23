@@ -80,7 +80,7 @@ class AutoEditExecutor(private val context: Context) {
                     "Không thể tạo thư mục xuất video."
                 }
             }
-            val template = appliedTemplate.sanitized()
+            val template = appliedTemplate.sanitized(); val effectiveMusicVolume = (if (template.id == "default") backgroundMusicVolume else template.backgroundMusicVolume).takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.35f
             val timeline = CrossfadeTimelinePlanner.plan(
                 editPlan.clips, template.fadeDurationMs
             )
