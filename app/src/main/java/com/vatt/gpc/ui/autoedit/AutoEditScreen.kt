@@ -213,7 +213,7 @@ fun AutoEditScreen(
                     },
                     onError = { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: $it" })
             } catch (e: Exception) { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: ${e.message ?: e.javaClass.simpleName}" }
-        }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else if (exportFailed) "Retry" else stringResource(R.string.auto_edit_start)) }
+        }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else if (exportFailed) stringResource(R.string.common_retry) else stringResource(R.string.auto_edit_start)) }
         if (isRunning) {
             LinearProgressIndicator(progress = { progress.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = { pipeline.cancel(); isRunning = false; status = tr(AutoEditTextKey.CANCEL) }, modifier = Modifier.fillMaxWidth()) { Text(tr(AutoEditTextKey.CANCEL)) }
