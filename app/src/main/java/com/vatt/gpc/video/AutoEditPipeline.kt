@@ -132,7 +132,7 @@ class AutoEditPipeline(private val context: Context) {
             }
         } catch (_: Throwable) { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: ASR", 30); return emptyList() } finally { try { engine?.close() } catch (_: Throwable) {} }
         val orderedRaw = raw.sortedWith(compareBy<SubtitleSegment> { it.startMs }.thenBy { it.endMs })
-        if (orderedRaw.isEmpty()) { postProgress(onProgress, "${localized("ASR")}: ${localized("no speech recognized")}", 30); return emptyList() }
+        if (orderedRaw.isEmpty()) { postProgress(onProgress, "${localized("ASR")}: ${text(AutoEditTextKey.NO_SPEECH)}", 30); return emptyList() }
         val hasReliableWordTiming = orderedRaw.size >= 2 && orderedRaw.all { it.endMs - it.startMs in 1..MAX_WORD_SEGMENT_MS } && orderedRaw.zipWithNext().all { (a, b) -> a.endMs <= b.startMs }
         if (hasReliableWordTiming) { postProgress(onProgress, "${localized("ASR")}: ${orderedRaw.size} ${localized("word-level segments")}", 30); return orderedRaw }
         val optimizedResult = try { SubtitleBrain().execute(SubtitleOptimizationRequest(orderedRaw, durationMs)) } catch (_: Throwable) { postProgress(onProgress, "${text(AutoEditTextKey.FAILED)}: subtitle optimization", 30); return orderedRaw }
