@@ -31,7 +31,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import com.vatt.gpc.ai.render.RenderPlan
+import com.vatt.gpc.ai.audio.AudioSegment; import com.vatt.gpc.ai.render.RenderPlan
 import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.ClipMotion
 import com.vatt.gpc.model.EditPlan
@@ -54,7 +54,7 @@ class AutoEditExecutor(private val context: Context) {
         backgroundMusicVolume: Float = DEFAULT_BACKGROUND_MUSIC_VOLUME,
         titleText: String = "",
         titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS,
-        appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
+        appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT, speechSegments: List<AudioSegment> = emptyList(),
         onProgress: (Int) -> Unit = {},
         onCompleted: (File) -> Unit,
         onError: (String) -> Unit
@@ -211,7 +211,7 @@ class AutoEditExecutor(private val context: Context) {
         }
     }
 
-    private fun createTitleOverlay(title: String, durationMs: Long) =
+    private fun mapSpeechWindowsToOutputTimeline(timeline: CrossfadeTimelinePlan, speechSegments: List<AudioSegment>): List<Pair<Long, Long>> { val windows = mutableListOf<Pair<Long, Long>>(); for (timing in timeline.clips) { for (segment in speechSegments) { val start = maxOf(segment.startMs, timing.sourceStartMs); val end = minOf(segment.endMs, timing.sourceEndMs); if (end > start && timing.speed > 0f) { val outputStart = timing.timelineStartMs + ((start - timing.sourceStartMs) / timing.speed).toLong(); val outputEnd = timing.timelineStartMs + ((end - timing.sourceStartMs) / timing.speed).toLong(); if (outputEnd > outputStart) windows += outputStart to outputEnd } } }; return if (windows.isEmpty()) listOf(Long.MAX_VALUE - 1L to Long.MAX_VALUE) else windows.sortedBy { it.first } }; private fun createTitleOverlay(title: String, durationMs: Long) =
         object : TextOverlay() {
             override fun getText(presentationTimeUs: Long): SpannableString {
                 val text = if (presentationTimeUs / 1_000L < durationMs) {
