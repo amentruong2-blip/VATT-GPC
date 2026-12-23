@@ -43,7 +43,7 @@ class DirectorBrain : AiBrain<DirectorRequest, EditPlan> {
         onProgress: (AiProgress) -> Unit
     ): AiResult<EditPlan> {
         val startedAt = System.currentTimeMillis()
-        if (request.title.isBlank() || request.sourceUri.isBlank() || request.sourceDurationMs <= 0L) {
+        if (request.title.isBlank() || request.sourceUri.isBlank() || request.sourceDurationMs <= 0L || request.paddingMs < 0L) {
             return AiResult.Failure(AiError(AiErrorType.INVALID_INPUT, "Thông tin video đầu vào không hợp lệ."))
         }
         onProgress(AiProgress(0.2f, "Lập kế hoạch dựng tự động"))
