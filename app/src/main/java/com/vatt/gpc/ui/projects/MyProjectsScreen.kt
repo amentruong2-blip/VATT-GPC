@@ -44,13 +44,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@Composable
-fun MyProjectsScreen(
+private fun projectText(key: String, languageTag: String): String { val lang = languageTag.lowercase().substringBefore('-').substringBefore('_'); val table = mapOf("saved" to mapOf("vi" to "dự án đã lưu", "en" to "saved projects", "hi" to "सहेजे गए प्रोजेक्ट", "zh" to "个已保存项目", "es" to "proyectos guardados", "ja" to "件の保存済みプロジェクト", "ko" to "개의 저장된 프로젝트", "ar" to "مشروع محفوظ"), "refresh" to mapOf("vi" to "Đã tải lại danh sách dự án.", "en" to "Project list refreshed.", "hi" to "प्रोजेक्ट सूची रीफ़्रेश हो गई।", "zh" to "项目列表已刷新。", "es" to "Lista de proyectos actualizada.", "ja" to "プロジェクト一覧を更新しました。", "ko" to "프로젝트 목록을 새로고침했습니다.", "ar" to "تم تحديث قائمة المشاريع."), "unknown" to mapOf("vi" to projectText("unknown", languageTag), "en" to "Unknown", "hi" to "अज्ञात", "zh" to "未知", "es" to "Desconocido", "ja" to "不明", "ko" to "알 수 없음", "ar" to "غير معروف"), "duplicate" to mapOf("vi" to "Nhân bản", "en" to "Duplicate", "hi" to "डुप्लिकेट", "zh" to "复制", "es" to "Duplicar", "ja" to "複製", "ko" to "복제", "ar" to "تكرار"), "status" to mapOf("vi" to "Trạng thái", "en" to "Status", "hi" to "स्थिति", "zh" to "状态", "es" to "Estado", "ja" to "状態", "ko" to "상태", "ar" to "الحالة"), "progress" to mapOf("vi" to "Tiến độ", "en" to "Progress", "hi" to "प्रगति", "zh" to "进度", "es" to "Progreso", "ja" to "進捗", "ko" to "진행률", "ar" to "التقدم"), "duration" to mapOf("vi" to "Thời lượng", "en" to "Duration", "hi" to "अवधि", "zh" to "时长", "es" to "Duración", "ja" to "長さ", "ko" to "길이", "ar" to "المدة"), "resolution" to mapOf("vi" to "Độ phân giải", "en" to "Resolution", "hi" to "रिज़ॉल्यूशन", "zh" to "分辨率", "es" to "Resolución", "ja" to "解像度", "ko" to "해상도", "ar" to "الدقة"), "subtitles" to mapOf("vi" to "phụ đề", "en" to "subtitles", "hi" to "उपशीर्षक", "zh" to "条字幕", "es" to "subtítulos", "ja" to "件の字幕", "ko" to "개의 자막", "ar" to "ترجمة"), "updated" to mapOf("vi" to "Cập nhật", "en" to "Updated", "hi" to "अपडेट किया गया", "zh" to "更新于", "es" to "Actualizado", "ja" to "更新", "ko" to "업데이트", "ar" to "آخر تحديث")); return table[key]?.get(lang) ?: table[key]?.get("en") ?: key }; @Composable fun MyProjectsScreen(
     onBack: () -> Unit,
     onOpenProject: (StoredProject) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
+    val projectLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault(); val languageTag = projectLocale.toLanguageTag(); val context = LocalContext.current
     val store = remember { LocalProjectStore(context.applicationContext) }
     var projects by remember { mutableStateOf(store.list()) }
     var status by remember { mutableStateOf("") }
@@ -90,7 +89,7 @@ fun MyProjectsScreen(
             }
             OutlinedButton(onClick = {
                 reload()
-                status = "Đã tải lại danh sách dự án."
+                status = projectText("refresh", languageTag)
                 error = ""
             }) {
                 Text(stringResource(R.string.diagnostics_refresh))
@@ -226,16 +225,16 @@ private fun ProjectCard(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val project = stored.project; val thumbnailContext = LocalContext.current; var thumbnail by remember(project.id, project.outputPath, project.sourceVideoPath) { mutableStateOf<Bitmap?>(null) }; LaunchedEffect(project.id, project.outputPath, project.sourceVideoPath) { thumbnail = withContext(Dispatchers.IO) { listOf(project.outputPath, project.sourceVideoPath).filter { it.isNotBlank() }.firstNotNullOfOrNull { path -> runCatching { val retriever = MediaMetadataRetriever(); try { if (path.startsWith("content://") || path.startsWith("file://")) retriever.setDataSource(thumbnailContext, Uri.parse(path)) else retriever.setDataSource(path); retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) } finally { runCatching { retriever.release() } } }.getOrNull() } } }
+    val projectLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault(); val languageTag = projectLocale.toLanguageTag(); val project = stored.project; val thumbnailContext = LocalContext.current; var thumbnail by remember(project.id, project.outputPath, project.sourceVideoPath) { mutableStateOf<Bitmap?>(null) }; LaunchedEffect(project.id, project.outputPath, project.sourceVideoPath) { thumbnail = withContext(Dispatchers.IO) { listOf(project.outputPath, project.sourceVideoPath).filter { it.isNotBlank() }.firstNotNullOfOrNull { path -> runCatching { val retriever = MediaMetadataRetriever(); try { if (path.startsWith("content://") || path.startsWith("file://")) retriever.setDataSource(thumbnailContext, Uri.parse(path)) else retriever.setDataSource(path); retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) } finally { runCatching { retriever.release() } } }.getOrNull() } } }
     val durationText = stored.editPlan?.let { plan ->
         val seconds = plan.estimatedDurationMs / 1000L
         "%d:%02d".format(seconds / 60, seconds % 60)
     } ?: "Chưa có kế hoạch dựng"
     val updatedText = if (stored.updatedAtEpochMs > 0L) {
-        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("vi", "VN"))
+        SimpleDateFormat("dd/MM/yyyy HH:mm", projectLocale)
             .format(Date(stored.updatedAtEpochMs))
     } else {
-        "Chưa rõ"
+        projectText("unknown", languageTag)
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -252,7 +251,7 @@ private fun ProjectCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Trạng thái: ${project.status.name} · Tiến độ ${project.progress}%",
+                text = "${projectText("status", languageTag)}: ${project.status.name} · Tiến độ ${project.progress}%",
                 color = VattPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -289,7 +288,7 @@ private fun ProjectCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(onClick = onDuplicate, modifier = Modifier.weight(1f)) {
-                    Text("Nhân bản")
+                    Text(projectText("duplicate", languageTag))
                 }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
                     Text("Xóa", color = VattError)
