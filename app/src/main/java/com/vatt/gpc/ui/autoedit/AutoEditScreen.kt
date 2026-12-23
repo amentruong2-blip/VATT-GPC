@@ -211,7 +211,7 @@ fun AutoEditScreen(
                         onlineAiSuggestionText = result.onlineAiSuggestions.let { s -> listOf(s.summary, if (s.suggestedTitle.isNotBlank()) "${tr(AutoEditTextKey.AI_TITLE)}: ${s.suggestedTitle}" else "", if (s.subtitleCorrections.isNotEmpty()) "${tr(AutoEditTextKey.AI_SUBTITLE_CORRECTIONS)}: ${s.subtitleCorrections.size}" else "", if (s.cutPointsMs.isNotEmpty()) "${tr(AutoEditTextKey.AI_CUT_POINTS)}: ${s.cutPointsMs.joinToString()}" else "").filter { it.isNotBlank() }.joinToString(" | ") }
                         status = "${tr(AutoEditTextKey.COMPLETED)}: ${result.editPlan.clips.size} clips, ${result.editPlan.estimatedDurationMs / 1000}s, ${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (saved) " " + tr(AutoEditTextKey.PROJECT_SAVED) else " " + tr(AutoEditTextKey.PROJECT_SAVE_FAILED)
                     },
-                    onError = { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: $it" })
+                    onError = { isRunning = false; exportFailed = true; status = tr(AutoEditTextKey.FAILED) })
             } catch (e: Exception) { isRunning = false; exportFailed = true; status = tr(AutoEditTextKey.FAILED) }
         }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else if (exportFailed) stringResource(R.string.common_retry) else stringResource(R.string.auto_edit_start)) }
         if (isRunning) {
