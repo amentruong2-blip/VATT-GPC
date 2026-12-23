@@ -107,7 +107,7 @@ class MainActivityInstrumentedTest {
             val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             assertTrue("Output duration was not readable", duration > 0L)
             assertTrue("Output width was not readable", width > 0)
-            assertTrue("Output height was not readable", height > 0)
+            assertTrue("Output height was not readable", height > 0); val probe = probeVideo(output); assertEquals("video/avc", probe.mime); assertTrue("Invalid output dimensions: ${probe.width}x${probe.height}", probe.width > 0 && probe.height > 0); assertTrue("Too few video samples: ${probe.samples}", probe.samples >= 10); assertTrue("Measured FPS out of range: ${probe.measuredFps}", probe.measuredFps in 5.0..60.0)
         } finally {
             retriever.release()
             instrumentation.runOnMainSync { transformer.cancel() }
@@ -179,4 +179,4 @@ class MainActivityInstrumentedTest {
             muxer.release()
         }
     }
-}
+private data class VideoProbe(val mime: String, val width: Int, val height: Int, val declaredFps: Int?, val samples: Int, val measuredFps: Double); private fun probeVideo(file: File): VideoProbe { val extractor = android.media.MediaExtractor(); try { extractor.setDataSource(file.absolutePath); var track = -1; var format: MediaFormat? = null; for (i in 0 until extractor.trackCount) { val candidate = extractor.getTrackFormat(i); val mime = candidate.getString(MediaFormat.KEY_MIME).orEmpty(); if (mime.startsWith("video/")) { track = i; format = candidate; break } }; check(track >= 0 && format != null) { "No video track in output" }; extractor.selectTrack(track); var samples = 0; var firstPts = -1L; var lastPts = -1L; while (extractor.sampleTrackIndex >= 0) { val pts = extractor.sampleTime; if (firstPts < 0L) firstPts = pts; lastPts = pts; samples++; if (!extractor.advance()) break }; val durationSeconds = if (samples > 1 && lastPts > firstPts) (lastPts - firstPts) / 1_000_000.0 else 0.0; val measuredFps = if (durationSeconds > 0.0) (samples - 1) / durationSeconds else 0.0; return VideoProbe(format.getString(MediaFormat.KEY_MIME).orEmpty(), if (format.containsKey(MediaFormat.KEY_WIDTH)) format.getInteger(MediaFormat.KEY_WIDTH) else 0, if (format.containsKey(MediaFormat.KEY_HEIGHT)) format.getInteger(MediaFormat.KEY_HEIGHT) else 0, if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) format.getInteger(MediaFormat.KEY_FRAME_RATE) else null, samples, measuredFps) } finally { extractor.release() } } }
