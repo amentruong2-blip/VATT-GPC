@@ -42,7 +42,7 @@ object AsrLanguageCatalog {
     fun find(languageTag: String?): AsrLanguageInfo? {
         val normalized = languageTag?.trim()?.replace('_', '-')?.lowercase() ?: return null
         return languages.firstOrNull {
-            it.languageTag.replace('_', '-').lowercase() == normalized
+            it.languageTag.replace('_', '-').lowercase().let { c -> c == normalized || (c == "zh-rcn" && normalized == "zh-cn") || (c == "zh-cn" && normalized == "zh-rcn") }
         }
     }
 
