@@ -811,7 +811,7 @@ private fun DetailScreen(
 
                                         if (!outputDir.exists()) {
                                             exportStatus =
-                                                "Không tạo được thư mục xuất video."
+                                                "${context.getString(R.string.export_dir_error_prefix)} ${outputDir.absolutePath}"
                                             return@Button
                                         }
 
