@@ -5,7 +5,7 @@ object EnglishAsrModel {
         id = "sherpa-zipformer-small-en-2023-06-26",
         displayName = "Sherpa Zipformer English (int8)",
         languageTag = "en",
-        archiveSha256 = null, licenseId = "Apache-2.0", licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0",
+        /* Sherpa-ONNX official model docs do not publish an archive SHA-256. */ archiveSha256 = null, licenseId = "Apache-2.0", licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0",
         archiveUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-small-en-2023-06-26.tar.bz2",
         
         requiredFiles = listOf(
