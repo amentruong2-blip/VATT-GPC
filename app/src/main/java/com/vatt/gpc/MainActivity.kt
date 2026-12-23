@@ -851,7 +851,7 @@ private fun DetailScreen(
                                                             exportedPath =
                                                                 outputFile.absolutePath
                                                             exportStatus =
-                                                                "✓ ${context.getString(R.string.export_success_prefix)} ${outputFile.absolutePath}"
+                                                                "${context.getString(R.string.export_success_prefix)} ${outputFile.absolutePath}"
                                                         }
 
                                                         override fun onError(
