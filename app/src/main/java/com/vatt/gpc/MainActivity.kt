@@ -536,7 +536,7 @@ private fun DetailScreen(
     }
 
     TextButton(onClick = onBack) {
-        Text("← Quay lại", color = AccentColor)
+        Text("← ${stringResource(R.string.common_back)}", color = AccentColor)
     }
 
     Spacer(modifier = Modifier.height(12.dp))
