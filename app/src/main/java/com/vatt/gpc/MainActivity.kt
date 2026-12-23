@@ -519,7 +519,7 @@ private fun DetailScreen(
         AppScreen.AUTO_VIDEO -> "🎬 Tạo video tự động"
         AppScreen.AI_STUDIO -> "🧠 ${stringResource(R.string.ai_studio_title)}"
         AppScreen.TEMPLATE_STUDIO -> "🎨 ${stringResource(R.string.template_title)}"
-        AppScreen.MY_PROJECTS -> "📁 Dự án của tôi"
+        AppScreen.MY_PROJECTS -> "📁 ${stringResource(R.string.projects_title)}"
         else -> "VATT-GPC"
     }
 
