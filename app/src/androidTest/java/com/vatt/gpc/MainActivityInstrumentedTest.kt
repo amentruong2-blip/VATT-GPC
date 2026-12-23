@@ -38,4 +38,19 @@ class MainActivityInstrumentedTest {
             }
         }
     }
+
+    @Test
+    fun mainActivityResumesAfterBackgroundTransition() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.moveToState(Lifecycle.State.STARTED)
+            assertEquals(Lifecycle.State.STARTED, scenario.state)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            scenario.onActivity { activity ->
+                assertNotNull(activity.window)
+                assertFalse(activity.isFinishing)
+                assertFalse(activity.isDestroyed)
+            }
+        }
+    }
 }
