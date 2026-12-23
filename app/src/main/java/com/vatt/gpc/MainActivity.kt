@@ -366,7 +366,7 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
         }
         VattHomeCard(
             "☁️",
-            "Online AI (BYOK)",
+            stringResource(R.string.online_ai_settings_title),
             "Cài đặt API key, model và đồng ý gửi dữ liệu"
         ) {
             onOpen(AppScreen.ONLINE_AI) }; VattHomeCard("🩺", stringResource(R.string.diagnostics_title), "Xem log lỗi và crash") { onOpen(AppScreen.DIAGNOSTICS)
