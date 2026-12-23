@@ -31,20 +31,20 @@ class KaraokeSubtitleOverlay(
     override fun getText(presentationTimeUs: Long): SpannableString {
         val timeMs = presentationTimeUs.coerceAtLeast(0L) / 1_000L
         val active = preparedSegments.firstOrNull { timeMs >= it.startMs && timeMs < it.endMs } ?: return SpannableString("")
-        val result = SpannableString(active.text)
+        val alpha = minOf(((timeMs - active.startMs).toFloat() / 120f).coerceIn(0f, 1f), ((active.endMs - timeMs).toFloat() / 100f).coerceIn(0f, 1f)); val result = SpannableString(active.text)
         if (active.text.isEmpty()) return result
-        result.setSpan(ForegroundColorSpan(normalTextColor), 0, active.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        result.setSpan(BackgroundColorSpan(baseBackgroundColor), 0, active.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        result.setSpan(ForegroundColorSpan(withAlpha(normalTextColor, alpha)), 0, active.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        result.setSpan(BackgroundColorSpan(withAlpha(baseBackgroundColor, alpha)), 0, active.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (active.timedWords.isNotEmpty()) {
             val word = active.timedWords.firstOrNull { timeMs >= it.startMs && timeMs < it.endMs } ?: return result
-            applyHighlight(result, word.startIndex, word.endIndex); return result
+            applyHighlight(result, word.startIndex, word.endIndex, alpha); return result
         }
         val words = active.words; if (words.isEmpty()) return result
         val elapsedMs = (timeMs - active.startMs).coerceAtLeast(0L)
         val durationMs = (active.endMs - active.startMs).coerceAtLeast(1L)
         val progress = (elapsedMs.toDouble() / durationMs.toDouble()).coerceIn(0.0, 0.999999)
         val word = words[(progress * words.size).toInt().coerceIn(0, words.lastIndex)]
-        applyHighlight(result, word.start, word.end); return result
+        applyHighlight(result, word.start, word.end, alpha); return result
     }
     override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings = OverlaySettings.Builder().setBackgroundFrameAnchor(0f, 0.72f).setOverlayFrameAnchor(0f, 0f).setScale(1f, 1f).build()
     private fun buildTimedWordGroups(segments: List<SubtitleSegment>): List<PreparedSegment> {
@@ -71,10 +71,10 @@ class KaraokeSubtitleOverlay(
         }
         flushGroup(); return result
     }
-    private fun applyHighlight(result: SpannableString, start: Int, end: Int) {
+    private fun withAlpha(color: Int, factor: Float): Int = Color.argb((Color.alpha(color) * factor.coerceIn(0f, 1f)).toInt(), Color.red(color), Color.green(color), Color.blue(color)); private fun applyHighlight(result: SpannableString, start: Int, end: Int, alpha: Float) {
         if (start < 0 || end <= start || end > result.length) return
-        result.setSpan(ForegroundColorSpan(highlightTextColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        result.setSpan(BackgroundColorSpan(highlightBackgroundColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        result.setSpan(ForegroundColorSpan(withAlpha(highlightTextColor, alpha)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        result.setSpan(BackgroundColorSpan(withAlpha(highlightBackgroundColor, alpha)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
     private fun findWords(text: String): List<WordRange> {
         if (text.isBlank()) return emptyList()
