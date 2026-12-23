@@ -118,7 +118,7 @@ private object ProjectThumbnailCache { val cache = object : LruCache<String, Bit
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Dự án bạn lưu sẽ xuất hiện tại đây. Hiện chưa có dữ liệu dự án trên máy.",
+                        text = projectText("empty_detail", languageTag),
                         color = VattTextSecondary,
                         fontSize = 14.sp
                     )
