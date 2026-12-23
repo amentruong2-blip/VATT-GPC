@@ -27,7 +27,7 @@ object AppLogStore {
         } catch (_: Throwable) { }
     }
 
-    fun read(): String = try { logFile()?.takeIf { it.isFile }?.readText() ?: "" } catch (_: Throwable) { "" }
+    @Synchronized fun read(): String = try { logFile()?.takeIf { it.isFile }?.readText() ?: "" } catch (_: Throwable) { "" }
 
     @Synchronized fun clear() { try { logFile()?.delete() } catch (_: Throwable) { } }
 
