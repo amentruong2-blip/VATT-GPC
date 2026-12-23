@@ -319,8 +319,8 @@ private fun HomeScreen(onOpen: (AppScreen) -> Unit) {
 
     VattHomeCard(
         "🎬",
-        "Tạo video tự động",
-        "Trung tâm tự động dựng video"
+        stringResource(R.string.auto_edit_title),
+        stringResource(R.string.auto_edit_description)
     ) {
         onOpen(AppScreen.AUTO_VIDEO)
     }
