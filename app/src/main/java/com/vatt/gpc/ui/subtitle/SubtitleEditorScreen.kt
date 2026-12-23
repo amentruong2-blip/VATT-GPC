@@ -90,7 +90,7 @@ fun SubtitleEditorScreen(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Thêm đoạn")
+                Text(stringResource(R.string.subtitle_editor_add_segment))
             }
 
             Button(
@@ -102,7 +102,7 @@ fun SubtitleEditorScreen(
                 enabled = selected != null,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Nhân đôi")
+                Text(stringResource(R.string.subtitle_editor_duplicate))
             }
         }
 
@@ -116,7 +116,7 @@ fun SubtitleEditorScreen(
                 },
                 enabled = onImportRequested != null
             ) {
-                Text("Nhập SRT")
+                Text(stringResource(R.string.subtitle_editor_import_srt))
             }
 
             TextButton(
@@ -125,7 +125,7 @@ fun SubtitleEditorScreen(
                 },
                 enabled = onExportRequested != null
             ) {
-                Text("Xuất SRT")
+                Text(stringResource(R.string.subtitle_editor_export_srt))
             }
         }
 
@@ -171,7 +171,7 @@ fun SubtitleEditorScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = {
-                    Text("Nội dung phụ đề")
+                    Text(stringResource(R.string.subtitle_editor_content))
                 },
                 minLines = 3
             )
@@ -184,7 +184,7 @@ fun SubtitleEditorScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = {
-                    Text("Thời điểm bắt đầu")
+                    Text(stringResource(R.string.subtitle_editor_start_time))
                 },
                 singleLine = true
             )
@@ -197,7 +197,7 @@ fun SubtitleEditorScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = {
-                    Text("Thời điểm kết thúc")
+                    Text(stringResource(R.string.subtitle_editor_end_time))
                 },
                 singleLine = true
             )
@@ -236,7 +236,7 @@ fun SubtitleEditorScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Áp dụng thời gian")
+                Text(stringResource(R.string.subtitle_editor_apply_time))
             }
 
             TextButton(
