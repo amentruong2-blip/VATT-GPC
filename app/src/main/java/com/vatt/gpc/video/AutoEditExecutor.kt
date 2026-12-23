@@ -54,10 +54,10 @@ class AutoEditExecutor(private val context: Context) {
         backgroundMusicVolume: Float = DEFAULT_BACKGROUND_MUSIC_VOLUME,
         titleText: String = "",
         titleDurationMs: Long = DEFAULT_TITLE_DURATION_MS,
-        appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT, speechSegments: List<AudioSegment> = emptyList(),
+        appliedTemplate: AppliedTemplate = AppliedTemplate.DEFAULT,
         onProgress: (Int) -> Unit = {},
         onCompleted: (File) -> Unit,
-        onError: (String) -> Unit
+        onError: (String) -> Unit, speechSegments: List<AudioSegment> = emptyList()
     ) {
         if (transformer != null) {
             onError("Một tiến trình xuất video đang chạy.")
