@@ -199,7 +199,7 @@ fun AutoEditScreen(
             val outputFile = File(File(context.getExternalFilesDir(null), "VATT-GPC/exports"), "VATT_AUTO_${System.currentTimeMillis()}.mp4")
             isRunning = true; exportFailed = false; progress = 0; resultPath = ""; status = tr(AutoEditTextKey.STARTING)
             try {
-                pipeline.run(sourceUri = uri, title = title.ifBlank { "Video Auto Edit" }, aspectRatio = aspectRatio, subtitles = subtitles, outputFile = outputFile, backgroundMusicUri = backgroundMusicUri, backgroundMusicVolume = if (appliedTemplate.id == "default") backgroundMusicVolume else appliedTemplate.sanitized().backgroundMusicVolume, enableVisionAnalysis = enableVision, enableOnlineAi = enableOnlineAi, asrLanguage = asrLanguage, enableMotion = enableMotion, appliedTemplate = appliedTemplate, exportPreset = exportPreset, titleDurationMs = (titleDurationSeconds * 1_000f).toLong(),
+                pipeline.run(sourceUri = uri, title = title.ifBlank { tr(AutoEditTextKey.TITLE) }, aspectRatio = aspectRatio, subtitles = subtitles, outputFile = outputFile, backgroundMusicUri = backgroundMusicUri, backgroundMusicVolume = if (appliedTemplate.id == "default") backgroundMusicVolume else appliedTemplate.sanitized().backgroundMusicVolume, enableVisionAnalysis = enableVision, enableOnlineAi = enableOnlineAi, asrLanguage = asrLanguage, enableMotion = enableMotion, appliedTemplate = appliedTemplate, exportPreset = exportPreset, titleDurationMs = (titleDurationSeconds * 1_000f).toLong(),
                     onProgress = { message, percent -> status = message; progress = percent.coerceIn(0, 100) },
                     onCompleted = { result ->
                         isRunning = false
