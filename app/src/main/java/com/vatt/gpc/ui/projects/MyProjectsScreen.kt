@@ -82,7 +82,7 @@ private object ProjectThumbnailCache { val cache = object : LruCache<String, Bit
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${projects.size} dự án đã lưu trên máy",
+                    text = projectText("count", languageTag).replace("{count}", projects.size.toString()),
                     color = VattTextSecondary,
                     fontSize = 14.sp
                 )
@@ -291,7 +291,7 @@ private fun ProjectCard(
                     Text(projectText("duplicate", languageTag))
                 }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
-                    Text("Xóa", color = VattError)
+                    Text(stringResource(R.string.common_delete), color = VattError)
                 }
             }
         }
