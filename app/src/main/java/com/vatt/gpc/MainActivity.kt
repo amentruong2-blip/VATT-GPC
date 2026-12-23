@@ -851,7 +851,7 @@ private fun DetailScreen(
                                                             exportedPath =
                                                                 outputFile.absolutePath
                                                             exportStatus =
-                                                                "✓ Xuất video thành công!"
+                                                                "✓ ${context.getString(R.string.export_success_prefix)} ${outputFile.absolutePath}"
                                                         }
 
                                                         override fun onError(
