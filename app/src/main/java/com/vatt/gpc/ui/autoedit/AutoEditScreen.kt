@@ -206,10 +206,10 @@ fun AutoEditScreen(
                         val completed = currentProject?.copy(name = title.ifBlank { "Video Auto Edit" }, outputPath = result.outputFile.absolutePath, outputWidth = result.renderPlan.outputWidth, outputHeight = result.renderPlan.outputHeight, status = ProjectStatus.COMPLETED, progress = 100)
                         val saved = completed?.let { currentProject = it; try { projectStore.save(it, subtitles, result.editPlan) } catch (_: Exception) { false } } ?: false
                         progress = 100; resultPath = result.outputFile.absolutePath; galleryUri = null; galleryPath = ""
-                        Thread { val galleryResult = runCatching { copyExportToGallery(context.applicationContext, result.outputFile) }.recoverCatching { Thread.sleep(500); copyExportToGallery(context.applicationContext, result.outputFile) }; Handler(Looper.getMainLooper()).post { galleryResult.onSuccess { saved -> galleryUri = saved.first; galleryPath = saved.second; status = "${tr(AutoEditTextKey.COMPLETED)}: ${saved.second}" }.onFailure { error -> galleryUri = null; galleryPath = ""; status = "${tr(AutoEditTextKey.COMPLETED)}. ${error.message ?: error.javaClass.simpleName}" } } }.start()
-                        qualityText = result.exportQualityReport?.let { q -> (if (q.passed) "Quality: OK " else "Quality: CHECK ${q.issues.joinToString()} ") + "${q.width}x${q.height} ${q.durationMs}ms ${q.fileSizeBytes} bytes" } ?: ""
-                        onlineAiSuggestionText = result.onlineAiSuggestions.let { s -> listOf(s.summary, if (s.suggestedTitle.isNotBlank()) "AI title: ${s.suggestedTitle}" else "", if (s.subtitleCorrections.isNotEmpty()) "AI subtitle corrections: ${s.subtitleCorrections.size}" else "", if (s.cutPointsMs.isNotEmpty()) "AI cut points (ms): ${s.cutPointsMs.joinToString()}" else "").filter { it.isNotBlank() }.joinToString(" | ") }
-                        status = "${tr(AutoEditTextKey.COMPLETED)}: ${result.editPlan.clips.size} clips, ${result.editPlan.estimatedDurationMs / 1000}s, ${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (saved) " Project saved." else " Project save failed; exported file retained."
+                        Thread { val galleryResult = runCatching { copyExportToGallery(context.applicationContext, result.outputFile, tr(AutoEditTextKey.EXPORT_FILE_MISSING), tr(AutoEditTextKey.GALLERY_CREATE_FAILED), tr(AutoEditTextKey.GALLERY_WRITE_FAILED)) }.recoverCatching { Thread.sleep(500); copyExportToGallery(context.applicationContext, result.outputFile, tr(AutoEditTextKey.EXPORT_FILE_MISSING), tr(AutoEditTextKey.GALLERY_CREATE_FAILED), tr(AutoEditTextKey.GALLERY_WRITE_FAILED)) }; Handler(Looper.getMainLooper()).post { galleryResult.onSuccess { saved -> galleryUri = saved.first; galleryPath = saved.second; status = "${tr(AutoEditTextKey.COMPLETED)}: ${saved.second}" }.onFailure { error -> galleryUri = null; galleryPath = ""; status = "${tr(AutoEditTextKey.COMPLETED)}. ${error.message ?: error.javaClass.simpleName}" } } }.start()
+                        qualityText = result.exportQualityReport?.let { q -> (if (q.passed) tr(AutoEditTextKey.QUALITY_OK) + " " else tr(AutoEditTextKey.QUALITY_CHECK) + " ${q.issues.joinToString()} ") + "${q.width}x${q.height} ${q.durationMs}ms ${q.fileSizeBytes} bytes" } ?: ""
+                        onlineAiSuggestionText = result.onlineAiSuggestions.let { s -> listOf(s.summary, if (s.suggestedTitle.isNotBlank()) "${tr(AutoEditTextKey.AI_TITLE)}: ${s.suggestedTitle}" else "", if (s.subtitleCorrections.isNotEmpty()) "${tr(AutoEditTextKey.AI_SUBTITLE_CORRECTIONS)}: ${s.subtitleCorrections.size}" else "", if (s.cutPointsMs.isNotEmpty()) "${tr(AutoEditTextKey.AI_CUT_POINTS)}: ${s.cutPointsMs.joinToString()}" else "").filter { it.isNotBlank() }.joinToString(" | ") }
+                        status = "${tr(AutoEditTextKey.COMPLETED)}: ${result.editPlan.clips.size} clips, ${result.editPlan.estimatedDurationMs / 1000}s, ${result.renderPlan.outputWidth}x${result.renderPlan.outputHeight}." + if (saved) " " + tr(AutoEditTextKey.PROJECT_SAVED) else " " + tr(AutoEditTextKey.PROJECT_SAVE_FAILED)
                     },
                     onError = { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: $it" })
             } catch (e: Exception) { isRunning = false; exportFailed = true; status = "${tr(AutoEditTextKey.FAILED)}: ${e.message ?: e.javaClass.simpleName}" }
@@ -223,14 +223,14 @@ fun AutoEditScreen(
         if (qualityText.isNotBlank()) Text(stringResource(R.string.quality_title) + ": " + qualityText)
         if (resultPath.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text("${tr(AutoEditTextKey.EXPORT_FILE)}:"); Text(resultPath) }
         if (galleryPath.isNotBlank()) {
-            Text("Gallery: $galleryPath")
-            Button(onClick = { galleryUri?.let { uri -> try { context.startActivity(Intent(Intent.ACTION_VIEW).apply { setDataAndType(uri, "video/*"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }) } catch (e: Exception) { status = "Cannot open video: ${e.message ?: e.javaClass.simpleName}" } } }, enabled = galleryUri != null, modifier = Modifier.fillMaxWidth()) { Text(tr(AutoEditTextKey.OPEN_VIDEO)) }
+            Text("${tr(AutoEditTextKey.GALLERY)}: $galleryPath")
+            Button(onClick = { galleryUri?.let { uri -> try { context.startActivity(Intent(Intent.ACTION_VIEW).apply { setDataAndType(uri, "video/*"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }) } catch (e: Exception) { status = "${tr(AutoEditTextKey.OPEN_VIDEO_FAILED)}: ${e.message ?: e.javaClass.simpleName}" } } }, enabled = galleryUri != null, modifier = Modifier.fillMaxWidth()) { Text(tr(AutoEditTextKey.OPEN_VIDEO)) }
         }
     }
 }
 
-private fun copyExportToGallery(context: Context, source: File): Pair<Uri, String> {
-    require(source.isFile && source.length() > 0L) { "Export file does not exist or is empty." }
+private fun copyExportToGallery(context: Context, source: File, missingFileMessage: String, createEntryMessage: String, writeFileMessage: String): Pair<Uri, String> {
+    require(source.isFile && source.length() > 0L) { missingFileMessage }
     val values = ContentValues().apply {
         put(MediaStore.Video.Media.DISPLAY_NAME, source.name)
         put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -241,9 +241,9 @@ private fun copyExportToGallery(context: Context, source: File): Pair<Uri, Strin
         }
     }
     val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-    val uri = context.contentResolver.insert(collection, values) ?: throw IllegalStateException("Could not create video entry in gallery.")
+    val uri = context.contentResolver.insert(collection, values) ?: throw IllegalStateException(createEntryMessage)
     try {
-        context.contentResolver.openOutputStream(uri, "w")?.use { output -> source.inputStream().use { it.copyTo(output) } } ?: throw IllegalStateException("Could not write video to gallery.")
+        context.contentResolver.openOutputStream(uri, "w")?.use { output -> source.inputStream().use { it.copyTo(output) } } ?: throw IllegalStateException(writeFileMessage)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
     } catch (e: Exception) { try { context.contentResolver.delete(uri, null, null) } catch (_: Exception) {}; throw e }
     return uri to (Environment.DIRECTORY_MOVIES + "/VATT-GPC/" + source.name)
