@@ -14,12 +14,14 @@ import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbMatrix
+import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -68,6 +70,11 @@ class AutoEditExecutor(private val context: Context) {
             require(validationErrors.isEmpty()) {
                 validationErrors.joinToString("\n")
             }
+            require(editPlan.clips.all {
+                it.speed.isFinite() && it.speed > 0f
+            }) {
+                "Tốc độ clip không hợp lệ."
+            }
             outputFile.parentFile?.let {
                 require(it.exists() || it.mkdirs()) {
                     "Không thể tạo thư mục xuất video."
@@ -113,29 +120,39 @@ class AutoEditExecutor(private val context: Context) {
                             .setEndPositionMs(clip.endMs)
                             .build()
                     ).build()
-                val effects = mutableListOf<Effect>(presentation)
-                effects += createTemplateColorEffect(template)
+                val videoEffects = mutableListOf<Effect>(presentation)
+                videoEffects += createTemplateColorEffect(template)
+                if (clip.speed != 1f) {
+                    videoEffects += SpeedChangeEffect(clip.speed)
+                }
                 val motion = editPlan.motionByClipId[clip.id]
                 if (motion != null && motion.type != MotionType.NONE) {
-                    effects += createMotionEffect(motion, clip.outputDurationMs)
+                    videoEffects += createMotionEffect(motion, clip.outputDurationMs)
                 }
                 if (index == 0 && titleText.isNotBlank()) {
-                    effects += OverlayEffect(
+                    videoEffects += OverlayEffect(
                         listOf(createTitleOverlay(titleText, minOf(
                             titleDurationMs, template.titleDurationMs
                         )))
                     )
                 }
                 if (subtitles.isNotEmpty()) {
-                    effects += OverlayEffect(
+                    videoEffects += OverlayEffect(
                         listOf(KaraokeSubtitleOverlay(
                             segments = subtitles,
                             localeTag = subtitleLocale
                         ))
                     )
                 }
+                val audioProcessors = mutableListOf<AudioProcessor>()
+                if (clip.speed != 1f) {
+                    audioProcessors += SonicAudioProcessor().apply {
+                        setSpeed(clip.speed)
+                        setPitch(1f)
+                    }
+                }
                 EditedMediaItem.Builder(item)
-                    .setEffects(Effects(emptyList(), effects))
+                    .setEffects(Effects(audioProcessors, videoEffects))
                     .build()
             }
             val audioSequences = backgroundMusicUri?.let { uri ->
