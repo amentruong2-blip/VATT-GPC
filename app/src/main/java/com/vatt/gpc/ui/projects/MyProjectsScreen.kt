@@ -251,7 +251,7 @@ private fun ProjectCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${projectText("status", languageTag)}: ${projectStatusText(project.status.name, languageTag)} · Tiến độ ${project.progress}%",
+                text = "${projectText("status", languageTag)}: ${projectStatusText(project.status.name, languageTag)} · ${projectText("progress", languageTag)} ${project.progress}%",
                 color = VattPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
