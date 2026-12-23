@@ -30,7 +30,7 @@ import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
-import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.Transformer; import androidx.media3.transformer.AudioEncoderSettings; import androidx.media3.transformer.DefaultEncoderFactory; import androidx.media3.transformer.VideoEncoderSettings; import com.vatt.gpc.export.ExportEngine
 import com.vatt.gpc.ai.audio.AudioSegment; import com.vatt.gpc.ai.render.RenderPlan
 import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.ClipMotion
@@ -177,7 +177,7 @@ class AutoEditExecutor(private val context: Context) {
                 audioSequences = audioSequences,
                 fadeDurationMs = template.fadeDurationMs
             )
-            val created = Transformer.Builder(context)
+            val exportConfig = if (renderPlan.outputHeight > renderPlan.outputWidth) ExportEngine().tiktokConfig(outputFile.absolutePath) else ExportEngine().youtubeConfig(outputFile.absolutePath); val encoderFactory = DefaultEncoderFactory.Builder(context).setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(exportConfig.videoBitrate).build()).setRequestedAudioEncoderSettings(AudioEncoderSettings.Builder().setBitrate(exportConfig.audioBitrate).build()).build(); val created = Transformer.Builder(context).setEncoderFactory(encoderFactory)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(
                         composition: Composition,
