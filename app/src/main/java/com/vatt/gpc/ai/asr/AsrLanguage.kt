@@ -1,4 +1,4 @@
-package com.vatt.gpc.ai.asr
+package com.vatt.gpc.ai.asr;import java.util.Locale
 
 enum class AsrLanguage(val languageTag: String) {
     VIETNAMESE("vi"),
@@ -10,8 +10,8 @@ enum class AsrLanguage(val languageTag: String) {
 
     companion object {
         fun fromTag(tag: String?): AsrLanguage =
-            entries.firstOrNull {
-                it.languageTag.equals(tag?.trim(), ignoreCase = true)
+            entries.firstOrNull { entry ->
+                tag?.trim()?.replace('_', '-')?.lowercase(Locale.ROOT)?.let { it == entry.languageTag || it.startsWith(entry.languageTag + "-") } == true
             } ?: VIETNAMESE
     }
 }
