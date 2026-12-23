@@ -874,7 +874,7 @@ private fun DetailScreen(
                                     } catch (e: Exception) {
                                         isExporting = false
                                         exportStatus =
-                                            "Không thể xuất video: ${e.message}"
+                                            "${context.getString(R.string.export_error_prefix)} ${e.message ?: context.getString(R.string.export_error_unknown)}"
                                     }
                                 },
                                 enabled = !isExporting,
