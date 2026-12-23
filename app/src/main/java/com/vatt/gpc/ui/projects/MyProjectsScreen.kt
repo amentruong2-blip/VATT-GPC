@@ -154,12 +154,12 @@ fun MyProjectsScreen(
     renameTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { renameTarget = null },
-            title = { Text("Đổi tên dự án") },
+            title = { Text(stringResource(R.string.projects_rename)) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
-                    label = { Text("Tên dự án") },
+                    label = { Text(stringResource(R.string.projects_rename_hint)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -189,7 +189,7 @@ fun MyProjectsScreen(
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Xóa dự án?") },
+            title = { Text(stringResource(R.string.projects_delete)) },
             text = {
                 Text(
                     "Dự án \"${target.project.name}\" sẽ bị xóa khỏi máy. Hành động này không hoàn tác được."
@@ -279,10 +279,10 @@ private fun ProjectCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(onClick = onOpen, modifier = Modifier.weight(1f)) {
-                    Text("Mở")
+                    Text(stringResource(R.string.projects_open))
                 }
                 OutlinedButton(onClick = onRename, modifier = Modifier.weight(1f)) {
-                    Text("Đổi tên")
+                    Text(stringResource(R.string.projects_rename))
                 }
             }
             Row(
