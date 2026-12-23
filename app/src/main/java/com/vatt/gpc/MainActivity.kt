@@ -820,8 +820,7 @@ private fun DetailScreen(
                                             "VATT_${System.currentTimeMillis()}.mp4"
                                         )
 
-                                        val mediaItem = MediaItem.Builder()
-                                            .setUri(selectedVideo!!)
+                                        val sourceUri = selectedVideo ?: return@Button; val mediaItem = MediaItem.Builder().setUri(sourceUri)
                                             .setClippingConfiguration(
                                                 MediaItem.ClippingConfiguration
                                                     .Builder()
