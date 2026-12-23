@@ -518,7 +518,7 @@ private fun DetailScreen(
     val title = when (screen) {
         AppScreen.AUTO_VIDEO -> "🎬 Tạo video tự động"
         AppScreen.AI_STUDIO -> "🧠 ${stringResource(R.string.ai_studio_title)}"
-        AppScreen.TEMPLATE_STUDIO -> "🎨 Template Studio"
+        AppScreen.TEMPLATE_STUDIO -> "🎨 ${stringResource(R.string.template_title)}"
         AppScreen.MY_PROJECTS -> "📁 Dự án của tôi"
         else -> "VATT-GPC"
     }
