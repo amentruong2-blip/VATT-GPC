@@ -529,7 +529,7 @@ private fun DetailScreen(
         AppScreen.AI_STUDIO ->
             "Trung tâm quản lý 8 bộ não AI."
         AppScreen.TEMPLATE_STUDIO ->
-            "Quản lý thư viện template video."
+            stringResource(R.string.home_template_description)
         AppScreen.MY_PROJECTS ->
             stringResource(R.string.home_projects_description)
         else -> ""
