@@ -36,7 +36,7 @@ object AutoEditStrings {
     private fun normalizeLanguageTag(languageTag: String?): String {
         val raw = languageTag?.trim()?.replace('_', '-')?.lowercase().orEmpty()
         return when {
-            raw == "zh-r-cn" || raw == "zh-cn" || raw.startsWith("zh-hans") -> "zh-rCN"
+            raw == "zh-rcn" || raw == "zh-r-cn" || raw == "zh-cn" || raw.startsWith("zh-hans") -> "zh-rCN"
             raw.startsWith("vi") -> "vi"
             raw.startsWith("en") -> "en"
             raw.startsWith("hi") -> "hi"
