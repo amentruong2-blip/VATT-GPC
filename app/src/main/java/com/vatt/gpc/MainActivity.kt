@@ -531,7 +531,7 @@ private fun DetailScreen(
         AppScreen.TEMPLATE_STUDIO ->
             "Quản lý thư viện template video."
         AppScreen.MY_PROJECTS ->
-            "Quản lý các dự án video."
+            stringResource(R.string.home_projects_description)
         else -> ""
     }
 
