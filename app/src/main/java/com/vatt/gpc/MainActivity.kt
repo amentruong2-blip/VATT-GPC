@@ -134,7 +134,7 @@ private fun readVideoInfo(
     } catch (e: Exception) {
         null
     } finally {
-        retriever.release()
+        runCatching { retriever.release() }
     }
 }
 
