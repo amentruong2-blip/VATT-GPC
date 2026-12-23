@@ -26,7 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration; import androidx.compose.ui.platform.LocalContext;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
+import androidx.compose.ui.platform.LocalConfiguration; import androidx.compose.ui.platform.LocalContext; import android.graphics.Bitmap; import android.media.MediaMetadataRetriever; import android.net.Uri; import androidx.compose.foundation.Image; import androidx.compose.runtime.LaunchedEffect; import androidx.compose.ui.graphics.asImageBitmap; import androidx.compose.ui.layout.ContentScale; import kotlinx.coroutines.Dispatchers; import kotlinx.coroutines.withContext;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -226,7 +226,7 @@ private fun ProjectCard(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val project = stored.project
+    val project = stored.project; val thumbnailContext = LocalContext.current; var thumbnail by remember(project.id, project.outputPath, project.sourceVideoPath) { mutableStateOf<Bitmap?>(null) }; LaunchedEffect(project.id, project.outputPath, project.sourceVideoPath) { thumbnail = withContext(Dispatchers.IO) { listOf(project.outputPath, project.sourceVideoPath).filter { it.isNotBlank() }.firstNotNullOfOrNull { path -> runCatching { val retriever = MediaMetadataRetriever(); try { if (path.startsWith("content://") || path.startsWith("file://")) retriever.setDataSource(thumbnailContext, Uri.parse(path)) else retriever.setDataSource(path); retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) } finally { runCatching { retriever.release() } } }.getOrNull() } } }
     val durationText = stored.editPlan?.let { plan ->
         val seconds = plan.estimatedDurationMs / 1000L
         "%d:%02d".format(seconds / 60, seconds % 60)
@@ -246,8 +246,7 @@ private fun ProjectCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = project.name.ifBlank { "Dự án chưa đặt tên" },
+            if (thumbnail != null) { Image(bitmap = thumbnail!!.asImageBitmap(), contentDescription = project.name, modifier = Modifier.fillMaxWidth().height(160.dp), contentScale = ContentScale.Crop) }; Text(text = project.name.ifBlank { "Dự án chưa đặt tên" },
                 color = VattTextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
