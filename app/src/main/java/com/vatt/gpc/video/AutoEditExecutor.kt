@@ -38,6 +38,7 @@ import com.vatt.gpc.model.SubtitleSegment
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Locale
 
 @OptIn(UnstableApi::class)
 class AutoEditExecutor(private val context: Context) {
@@ -63,15 +64,15 @@ class AutoEditExecutor(private val context: Context) {
         try {
             require(editPlan.clips.isNotEmpty())
             require(renderPlan.outputWidth > 0 && renderPlan.outputHeight > 0)
-            require(editPlan.validate().isEmpty()) {
-                editPlan.validate().joinToString("\n")
+            val validationErrors = editPlan.validate()
+            require(validationErrors.isEmpty()) {
+                validationErrors.joinToString("\n")
             }
             outputFile.parentFile?.let {
                 require(it.exists() || it.mkdirs()) {
                     "Không thể tạo thư mục xuất video."
                 }
             }
-
             val template = appliedTemplate.sanitized()
             val timeline = CrossfadeTimelinePlanner.plan(
                 editPlan.clips, template.fadeDurationMs
@@ -81,7 +82,12 @@ class AutoEditExecutor(private val context: Context) {
                 renderPlan.outputHeight,
                 Presentation.LAYOUT_SCALE_TO_FIT
             )
-
+            val subtitleLocale = context.resources
+                .configuration.locales
+                .get(0)
+                ?.toLanguageTag()
+                ?.takeIf { it.isNotBlank() }
+                ?: Locale.getDefault().toLanguageTag()
             val editedItems = editPlan.clips.mapIndexed { index, clip ->
                 val timing = timeline.clips[index]
                 val subtitles = if (template.subtitleEnabled) {
@@ -99,7 +105,6 @@ class AutoEditExecutor(private val context: Context) {
                         )
                     }
                 } else emptyList()
-
                 val item = MediaItem.Builder()
                     .setUri(clip.sourceUri)
                     .setClippingConfiguration(
@@ -108,10 +113,8 @@ class AutoEditExecutor(private val context: Context) {
                             .setEndPositionMs(clip.endMs)
                             .build()
                     ).build()
-
                 val effects = mutableListOf<Effect>(presentation)
                 effects += createTemplateColorEffect(template)
-
                 val motion = editPlan.motionByClipId[clip.id]
                 if (motion != null && motion.type != MotionType.NONE) {
                     effects += createMotionEffect(motion, clip.outputDurationMs)
@@ -124,14 +127,17 @@ class AutoEditExecutor(private val context: Context) {
                     )
                 }
                 if (subtitles.isNotEmpty()) {
-                    effects += OverlayEffect(listOf(createSubtitleOverlay(subtitles)))
+                    effects += OverlayEffect(
+                        listOf(KaraokeSubtitleOverlay(
+                            segments = subtitles,
+                            localeTag = subtitleLocale
+                        ))
+                    )
                 }
-
                 EditedMediaItem.Builder(item)
                     .setEffects(Effects(emptyList(), effects))
                     .build()
             }
-
             val audioSequences = backgroundMusicUri?.let { uri ->
                 val durationUs = timeline.totalDurationMs * 1_000L
                 listOf(
@@ -139,19 +145,16 @@ class AutoEditExecutor(private val context: Context) {
                         listOf(
                             EditedMediaItem.Builder(MediaItem.fromUri(uri))
                                 .setDurationUs(durationUs)
-                                .setEffects(
-                                    Effects(
-                                        listOf(GainAudioProcessor(
-                                            backgroundMusicVolume.coerceIn(0f, 1f)
-                                        )),
-                                        emptyList()
-                                    )
-                                ).build()
+                                .setEffects(Effects(
+                                    listOf(GainAudioProcessor(
+                                        backgroundMusicVolume.coerceIn(0f, 1f)
+                                    )),
+                                    emptyList()
+                                )).build()
                         )
                     ).setIsLooping(true).build()
                 )
             } ?: emptyList()
-
             val composition = AutoEditCrossfadeBridge.build(
                 cacheDir = context.cacheDir,
                 editPlan = editPlan,
@@ -159,7 +162,6 @@ class AutoEditExecutor(private val context: Context) {
                 audioSequences = audioSequences,
                 fadeDurationMs = template.fadeDurationMs
             )
-
             val created = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(
@@ -174,20 +176,16 @@ class AutoEditExecutor(private val context: Context) {
                             onCompleted(outputFile)
                         }
                     }
-
                     override fun onError(
                         composition: Composition,
                         exportResult: ExportResult,
                         exportException: ExportException
                     ) {
                         transformer = null
-                        onError(
-                            exportException.message
-                                ?: exportException.javaClass.simpleName
-                        )
+                        onError(exportException.message
+                            ?: exportException.javaClass.simpleName)
                     }
                 }).build()
-
             transformer = created
             created.start(composition, outputFile.absolutePath)
         } catch (error: Exception) {
@@ -195,21 +193,6 @@ class AutoEditExecutor(private val context: Context) {
             onError(error.message ?: error.javaClass.simpleName)
         }
     }
-
-    private fun createSubtitleOverlay(items: List<SubtitleSegment>) =
-        object : TextOverlay() {
-            private val ordered = items.filter {
-                it.endMs > it.startMs && it.text.isNotBlank()
-            }.sortedBy { it.startMs }
-
-            override fun getText(presentationTimeUs: Long): SpannableString {
-                val time = presentationTimeUs / 1_000L
-                val text = ordered.firstOrNull {
-                    time >= it.startMs && time < it.endMs
-                }?.text?.trim().orEmpty()
-                return styled(text)
-            }
-        }
 
     private fun createTitleOverlay(title: String, durationMs: Long) =
         object : TextOverlay() {
@@ -219,7 +202,6 @@ class AutoEditExecutor(private val context: Context) {
                 } else ""
                 return styled(text)
             }
-
             override fun getOverlaySettings(timeUs: Long) =
                 OverlaySettings.Builder()
                     .setBackgroundFrameAnchor(0f, 0.72f)
@@ -265,10 +247,10 @@ class AutoEditExecutor(private val context: Context) {
         val m = motion.sanitized()
         val duration = durationMs.coerceAtLeast(1L)
         return MatrixTransformation { timeUs ->
-            val p = ((timeUs.coerceAtLeast(0L) / 1_000L).toFloat() /
+            val progress = ((timeUs.coerceAtLeast(0L) / 1_000L).toFloat() /
                 duration).coerceIn(0f, 1f)
-            val scale = m.startScale + (m.endScale - m.startScale) * p
-            val offset = m.startOffsetX + (m.endOffsetX - m.startOffsetX) * p
+            val scale = m.startScale + (m.endScale - m.startScale) * progress
+            val offset = m.startOffsetX + (m.endOffsetX - m.startOffsetX) * progress
             Matrix().apply {
                 setScale(scale, scale)
                 postTranslate(offset, 0f)
@@ -293,45 +275,35 @@ class AutoEditExecutor(private val context: Context) {
         private var output = ByteBuffer.allocateDirect(0)
             .order(ByteOrder.nativeOrder())
         private var ended = false
-
         override fun configure(inputAudioFormat: AudioProcessor.AudioFormat)
             : AudioProcessor.AudioFormat {
             format = if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT)
                 inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
             return format
         }
-
         override fun isActive() =
             format != AudioProcessor.AudioFormat.NOT_SET && gain < 1f
-
         override fun queueInput(inputBuffer: ByteBuffer) {
             val buffer = ByteBuffer.allocateDirect(inputBuffer.remaining())
                 .order(ByteOrder.nativeOrder())
             while (inputBuffer.hasRemaining()) {
-                buffer.putShort(
-                    (inputBuffer.short * gain).toInt()
-                        .coerceIn(-32768, 32767).toShort()
-                )
+                buffer.putShort((inputBuffer.short * gain).toInt()
+                    .coerceIn(-32768, 32767).toShort())
             }
             buffer.flip()
             output = buffer
         }
-
         override fun queueEndOfStream() { ended = true }
-
         override fun getOutput(): ByteBuffer {
             val result = output
             output = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
             return result
         }
-
         override fun isEnded() = ended && !output.hasRemaining()
-
         override fun flush() {
             output = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
             ended = false
         }
-
         override fun reset() {
             flush()
             format = AudioProcessor.AudioFormat.NOT_SET
