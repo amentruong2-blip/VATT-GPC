@@ -246,10 +246,10 @@ class AutoEditExecutor(private val context: Context) {
         val r = (1f - s) * 0.2126f
         val g = (1f - s) * 0.7152f
         val b = (1f - s) * 0.0722f
-        val matrix = floatArrayOf(
-            (r + s) * k, g * k, b * k, 0f,
-            r * k, (g + s) * k, b * k, 0f,
-            r * k, g * k, (b + s) * k, 0f,
+        val offset = (1f - t.contrast) * 0.5f * t.brightness; val matrix = floatArrayOf(
+            (r + s) * k, g * k, b * k, offset,
+            r * k, (g + s) * k, b * k, offset,
+            r * k, g * k, (b + s) * k, offset,
             0f, 0f, 0f, 1f
         )
         return object : RgbMatrix {
