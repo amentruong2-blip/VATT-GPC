@@ -185,7 +185,7 @@ class AutoEditExecutor(private val context: Context) {
                     ) {
                         transformer = null
                         if (!outputFile.isFile || outputFile.length() <= 0L) {
-                            onError("File xuất không hợp lệ.")
+                            runCatching { if (outputFile.exists()) outputFile.delete() }; onError("File xuất không hợp lệ.")
                         } else {
                             onProgress(100)
                             onCompleted(outputFile)
