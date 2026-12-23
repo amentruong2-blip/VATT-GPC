@@ -18,7 +18,7 @@ data class AudioAnalysisRequest(
     val sampleRateHz: Int = 16_000,
     val silenceThresholdDbfs: Double = -45.0,
     val minSilenceMs: Long = 400L,
-    val minSpeechMs: Long = 250L
+    val minSpeechMs: Long = 80L
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
