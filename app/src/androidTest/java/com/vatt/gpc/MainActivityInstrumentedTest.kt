@@ -1,19 +1,39 @@
 package com.vatt.gpc
 
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
+import android.net.Uri
 import androidx.lifecycle.Lifecycle
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
+@OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
 class MainActivityInstrumentedTest {
 
-    @Test
-    fun mainActivityLaunches() {
+    @Test fun mainActivityLaunches() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
             scenario.onActivity { activity ->
@@ -25,8 +45,7 @@ class MainActivityInstrumentedTest {
         }
     }
 
-    @Test
-    fun mainActivitySurvivesRecreation() {
+    @Test fun mainActivitySurvivesRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.recreate()
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
@@ -39,8 +58,7 @@ class MainActivityInstrumentedTest {
         }
     }
 
-    @Test
-    fun mainActivityResumesAfterBackgroundTransition() {
+    @Test fun mainActivityResumesAfterBackgroundTransition() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.moveToState(Lifecycle.State.STARTED)
             assertEquals(Lifecycle.State.STARTED, scenario.state)
@@ -51,6 +69,114 @@ class MainActivityInstrumentedTest {
                 assertFalse(activity.isFinishing)
                 assertFalse(activity.isDestroyed)
             }
+        }
+    }
+
+    @Test fun media3ExportsGeneratedVideoAndOutputCanBeProbed() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val dir = File(context.cacheDir, "export-instrumented").apply { mkdirs() }
+        val input = File(dir, "generated-input.mp4")
+        val output = File(dir, "media3-output.mp4")
+        input.delete(); output.delete()
+        createSampleVideo(input)
+        assertTrue("Generated input is empty", input.isFile && input.length() > 0L)
+        val finished = CountDownLatch(1)
+        val failure = AtomicReference<String?>(null)
+        lateinit var transformer: Transformer
+        instrumentation.runOnMainSync {
+            transformer = Transformer.Builder(context)
+                .setVideoMimeType("video/avc")
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) { finished.countDown() }
+                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                        failure.set(exportException.message ?: "Media3 export failed")
+                        finished.countDown()
+                    }
+                }).build()
+            transformer.start(MediaItem.fromUri(Uri.fromFile(input)), output.absolutePath)
+        }
+        assertTrue("Media3 export timed out", finished.await(90, TimeUnit.SECONDS))
+        assertNull("Media3 export error: ${failure.get()}", failure.get())
+        assertTrue("Output file is missing or empty", output.isFile && output.length() > 0L)
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(output.absolutePath)
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            assertTrue("Output duration was not readable", duration > 0L)
+            assertTrue("Output width was not readable", width > 0)
+            assertTrue("Output height was not readable", height > 0)
+        } finally {
+            retriever.release()
+            instrumentation.runOnMainSync { transformer.cancel() }
+            input.delete(); output.delete()
+        }
+    }
+
+    private fun createSampleVideo(file: File) {
+        val width = 320; val height = 240; val fps = 15; val frameCount = 30
+        val colorFormat = MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Planar
+        val encoderInfo = MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos.firstOrNull { info ->
+            info.isEncoder && info.supportedTypes.any { it.equals("video/avc", true) } &&
+                info.getCapabilitiesForType("video/avc").colorFormats.contains(colorFormat)
+        } ?: error("No AVC encoder with planar YUV420 is available")
+        val codec = MediaCodec.createByCodecName(encoderInfo.name)
+        val muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        var muxerStarted = false; var trackIndex = -1
+        try {
+            val format = MediaFormat.createVideoFormat("video/avc", width, height).apply {
+                setInteger(MediaFormat.KEY_COLOR_FORMAT, colorFormat)
+                setInteger(MediaFormat.KEY_BIT_RATE, 500_000)
+                setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            }
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+            val info = MediaCodec.BufferInfo()
+            var frame = 0; var inputEnded = false; var outputEnded = false
+            while (!outputEnded) {
+                if (!inputEnded) {
+                    val index = codec.dequeueInputBuffer(10_000)
+                    if (index >= 0) {
+                        val buffer = codec.getInputBuffer(index) ?: error("Encoder input buffer unavailable")
+                        if (frame < frameCount) {
+                            buffer.clear()
+                            val ySize = width * height
+                            repeat(ySize) { buffer.put((70 + frame % 100).toByte()) }
+                            repeat(ySize / 2) { buffer.put(128.toByte()) }
+                            codec.queueInputBuffer(index, 0, ySize * 3 / 2, frame * 1_000_000L / fps, 0)
+                            frame++
+                        } else {
+                            codec.queueInputBuffer(index, 0, 0, frame * 1_000_000L / fps, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputEnded = true
+                        }
+                    }
+                }
+                val outputIndex = codec.dequeueOutputBuffer(info, 10_000)
+                when {
+                    outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        trackIndex = muxer.addTrack(codec.outputFormat)
+                        muxer.start(); muxerStarted = true
+                    }
+                    outputIndex >= 0 -> {
+                        val buffer = codec.getOutputBuffer(outputIndex)
+                        if (info.size > 0 && buffer != null && muxerStarted) {
+                            buffer.position(info.offset)
+                            buffer.limit(info.offset + info.size)
+                            muxer.writeSampleData(trackIndex, buffer, info)
+                        }
+                        outputEnded = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                        codec.releaseOutputBuffer(outputIndex, false)
+                    }
+                }
+            }
+        } finally {
+            runCatching { codec.stop() }
+            codec.release()
+            if (muxerStarted) runCatching { muxer.stop() }
+            muxer.release()
         }
     }
 }
