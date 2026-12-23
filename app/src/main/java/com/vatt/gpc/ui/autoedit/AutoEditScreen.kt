@@ -165,8 +165,8 @@ fun AutoEditScreen(
         Text(asrModelStatus)
         OutlinedTextField(title, { title = it }, label = { Text(tr(AutoEditTextKey.PROJECT_TITLE)) }, modifier = Modifier.fillMaxWidth(), enabled = !isRunning)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { aspectRatio = EditAspectRatio.PORTRAIT_9_16 }, enabled = !isRunning) { Text(if (aspectRatio == EditAspectRatio.PORTRAIT_9_16) "✓ 9:16" else "9:16") }
-            OutlinedButton(onClick = { aspectRatio = EditAspectRatio.LANDSCAPE_16_9 }, enabled = !isRunning) { Text(if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ 16:9" else "16:9") }
+            OutlinedButton(onClick = { aspectRatio = EditAspectRatio.PORTRAIT_9_16 }, enabled = !isRunning) { Text((if (aspectRatio == EditAspectRatio.PORTRAIT_9_16) "✓ " else "") + stringResource(R.string.auto_edit_portrait)) }
+            OutlinedButton(onClick = { aspectRatio = EditAspectRatio.LANDSCAPE_16_9 }, enabled = !isRunning) { Text((if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ " else "") + stringResource(R.string.auto_edit_landscape)) }
         }
         if (title.isNotBlank()) {
             Text("${tr(AutoEditTextKey.TITLE_DURATION)}: ${titleDurationSeconds.toInt()}s")
@@ -213,7 +213,7 @@ fun AutoEditScreen(
                     },
                     onError = { isRunning = false; status = "${tr(AutoEditTextKey.FAILED)}: $it" })
             } catch (e: Exception) { isRunning = false; status = "${tr(AutoEditTextKey.FAILED)}: ${e.message ?: e.javaClass.simpleName}" }
-        }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else "${tr(AutoEditTextKey.TITLE)} + 1080p") }
+        }, enabled = selectedVideo != null && !isRunning && !isDownloadingAsrModel, modifier = Modifier.fillMaxWidth()) { Text(if (isRunning) tr(AutoEditTextKey.RUNNING) else stringResource(R.string.auto_edit_start)) }
         if (isRunning) {
             LinearProgressIndicator(progress = { progress.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = { pipeline.cancel(); isRunning = false; status = tr(AutoEditTextKey.CANCEL) }, modifier = Modifier.fillMaxWidth()) { Text(tr(AutoEditTextKey.CANCEL)) }
