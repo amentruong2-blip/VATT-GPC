@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.vatt.gpc.R
 import com.vatt.gpc.ai.asr.AsrLanguage
 import com.vatt.gpc.ai.asr.AsrModelManager
-import com.vatt.gpc.data.LocalProjectStore
+import com.vatt.gpc.data.LocalProjectStore; import com.vatt.gpc.export.ExportPreset
 import com.vatt.gpc.model.AppliedTemplate
 import com.vatt.gpc.model.EditAspectRatio
 import com.vatt.gpc.model.ProjectStatus
