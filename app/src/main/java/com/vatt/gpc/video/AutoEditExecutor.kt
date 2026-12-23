@@ -16,7 +16,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.MatrixTransformation
+import androidx.media3.effect.FrameDropEffect;import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.Presentation
@@ -120,7 +120,7 @@ class AutoEditExecutor(private val context: Context) {
                             .setEndPositionMs(clip.endMs)
                             .build()
                     ).build()
-                val videoEffects = mutableListOf<Effect>(presentation)
+                val videoEffects = mutableListOf<Effect>(presentation); videoEffects += FrameDropEffect.createDefaultFrameDropEffect(renderPlan.frameRate.toFloat())
                 videoEffects += createTemplateColorEffect(template)
                 if (clip.speed != 1f) {
                     videoEffects += SpeedChangeEffect(clip.speed)
