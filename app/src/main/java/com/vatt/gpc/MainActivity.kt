@@ -869,10 +869,7 @@ private fun DetailScreen(
                                                 )
                                                 .build()
 
-                                        transformer.start(
-                                            editedMediaItem,
-                                            outputFile.absolutePath
-                                        )
+                                        runCatching { transformer.start(editedMediaItem, outputFile.absolutePath) }.onFailure { error -> isExporting = false; exportStatus = "Lỗi xuất video: ${error.message ?: "Không rõ nguyên nhân"}" }
 
                                     } catch (e: Exception) {
                                         isExporting = false
