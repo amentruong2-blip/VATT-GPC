@@ -836,7 +836,7 @@ private fun DetailScreen(
 
                                         isExporting = true
                                         exportStatus =
-                                            "Đang xuất video..."
+                                            context.getString(R.string.export_in_progress)
 
                                         val transformer =
                                             Transformer.Builder(context)
@@ -885,7 +885,7 @@ private fun DetailScreen(
                             ) {
                                 Text(
                                     if (isExporting) {
-                                        "ĐANG XUẤT VIDEO..."
+                                        context.getString(R.string.export_in_progress)
                                     } else {
                                         "📤 XUẤT VIDEO ĐÃ CẮT"
                                     },
