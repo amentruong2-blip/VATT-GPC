@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VATT-GPC</string>
+    <string name="app_name">VATT-GPC</string><string name="online_ai_title">Configuración de IA en línea</string><string name="online_ai_description">Configurar conexión de IA en línea.</string><string name="online_ai_consent">Acepto compartir datos con el proveedor de IA seleccionado.</string><string name="online_ai_api_key">Clave API</string><string name="online_ai_model">Modelo</string><string name="online_ai_base_url">URL base</string><string name="online_ai_clear">Borrar clave API</string>
 
     <string name="common_back">Atrás</string>
     <string name="common_cancel">Cancelar</string>
