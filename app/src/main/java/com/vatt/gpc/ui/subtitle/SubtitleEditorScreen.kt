@@ -50,7 +50,7 @@ fun SubtitleEditorScreen(
         )
     }
 
-    var timingError by remember(selected?.id) {
+    var timingError by rememberSaveable(selected?.id) {
         mutableStateOf("")
     }
 
