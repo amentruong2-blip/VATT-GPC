@@ -82,8 +82,8 @@ fun AutoEditScreen(
     var isRunning by remember { mutableStateOf(false) }; var exportFailed by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var status by rememberSaveable { mutableStateOf(tr(AutoEditTextKey.CHOOSE_VIDEO)) }
-    var onlineAiSuggestionText by remember { mutableStateOf("") }
-    var qualityText by remember { mutableStateOf("") }
+    var onlineAiSuggestionText by rememberSaveable { mutableStateOf("") }
+    var qualityText by rememberSaveable { mutableStateOf("") }
     var resultPath by rememberSaveable { mutableStateOf("") }
     var galleryUri by remember { mutableStateOf<Uri?>(null) }
     var galleryPath by rememberSaveable { mutableStateOf("") }
