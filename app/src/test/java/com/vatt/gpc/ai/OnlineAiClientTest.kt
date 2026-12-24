@@ -24,9 +24,9 @@ class OnlineAiClientTest {
         }
     }
 
-    private fun settings(enabled: Boolean = true, baseUrl: String = "https://api.example.com/v1/") = OnlineAiSettings(
+    private fun settings(enabled: Boolean = true, baseUrl: String = "https://api.example.com/v1/", model: String = "test-model") = OnlineAiSettings(
         provider = OnlineAiProvider.OPENAI_COMPATIBLE,
-        model = "test-model",
+        model = model,
         enabled = enabled,
         consentGiven = true,
         baseUrl = baseUrl
@@ -67,4 +67,4 @@ class OnlineAiClientTest {
         assertEquals("missing", missing.chat("hello").exceptionOrNull()?.message)
         assertEquals(0, transport.calls)
     }
-}
+@Test fun missingModelFailsWithoutTransport() { val transport = FakeTransport(); var keyReads = 0; val client = OnlineAiClient({ settings(model = "") }, { keyReads++; "test-key" }, transport, messages.copy(missingModel = "model-missing")); val result = client.chat("hello"); assertTrue(result.isFailure); assertEquals("model-missing", result.exceptionOrNull()?.message); assertEquals(0, transport.calls); assertEquals(1, keyReads) } }
