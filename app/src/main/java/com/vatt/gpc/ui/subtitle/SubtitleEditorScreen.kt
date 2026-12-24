@@ -17,7 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.remember;import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
@@ -34,7 +34,7 @@ fun SubtitleEditorScreen(
 ) {
     val selected = state.selectedSegment
 
-    var startInput by remember(selected?.id) {
+    var startInput by rememberSaveable(selected?.id) {
         mutableStateOf(
             selected?.let {
                 SubtitleTimeFormatter.format(it.startMs)
@@ -42,7 +42,7 @@ fun SubtitleEditorScreen(
         )
     }
 
-    var endInput by remember(selected?.id) {
+    var endInput by rememberSaveable(selected?.id) {
         mutableStateOf(
             selected?.let {
                 SubtitleTimeFormatter.format(it.endMs)
