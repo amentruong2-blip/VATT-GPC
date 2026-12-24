@@ -49,17 +49,17 @@ fun SubtitleEditorRoute(
             val content = context.contentResolver.openInputStream(uri)
                 ?.bufferedReader(Charsets.UTF_8)
                 ?.use { it.readText() }
-                ?: throw IllegalStateException("Không đọc được file")
+                ?: throw IllegalStateException(context.getString(R.string.subtitle_route_read_failed))
             val imported = state.importSrt(content, sourceName(uri))
             onStateChange(imported)
             val issues = SubtitleValidator.validate(imported.segments)
             status = if (issues.isEmpty()) {
-                "Đã nhập ${imported.segmentCount} đoạn phụ đề."
+                context.getString(R.string.subtitle_route_import_success, imported.segmentCount)
             } else {
-                "Đã nhập ${imported.segmentCount} đoạn, có ${issues.size} cảnh báo kiểm tra."
+                context.getString(R.string.subtitle_route_import_warnings, imported.segmentCount, issues.size)
             }
         } catch (error: Exception) {
-            status = "Lỗi nhập SRT: ${error.message ?: error.javaClass.simpleName}"
+            status = context.getString(R.string.subtitle_route_import_error, error.message ?: error.javaClass.simpleName)
         }
     }
 
