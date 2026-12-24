@@ -10,7 +10,7 @@ interface OnlineAiTransport {
     fun postJson(url: String, body: JSONObject, headers: Map<String, String>): String
 }
 
-class HttpOnlineAiTransport : OnlineAiTransport {
+class HttpOnlineAiTransport(private val httpErrorFormatter: (status: Int, body: String) -> String = { status, body -> "Online AI HTTP $status: $body" }) : OnlineAiTransport {
     override fun postJson(url: String, body: JSONObject, headers: Map<String, String>): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
@@ -29,7 +29,7 @@ class HttpOnlineAiTransport : OnlineAiTransport {
                 BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
             }.orEmpty()
             if (status !in 200..299) {
-                throw IllegalStateException("Online AI HTTP " + status + ": " + response.take(500))
+                throw IllegalStateException(httpErrorFormatter(status, response.take(500)))
             }
             return response
         } finally {
