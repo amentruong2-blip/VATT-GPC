@@ -210,7 +210,7 @@ fun TemplateStudioScreen(
                             }
                             is AiResult.Failure -> {
                                 report = null
-                                error = "Lỗi TemplateBrain: ${result.error.message}"; isAnalyzing = false } } } }
+                                error = context.getString(R.string.template_error_brain, result.error.message ?: result.error.javaClass.simpleName); isAnalyzing = false } } } }
                 }
             },
             modifier = Modifier.fillMaxWidth()
