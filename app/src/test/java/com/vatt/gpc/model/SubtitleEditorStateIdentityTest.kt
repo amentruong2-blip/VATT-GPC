@@ -46,7 +46,7 @@ class SubtitleEditorStateIdentityTest {
             selectedSegmentId = "a"
         )
 
-        val updated = state.replaceSegments(emptyList())
+        val updated = state.replaceAllSegments(emptyList())
 
         assertTrue(updated.isEmpty)
         assertNull(updated.selectedSegmentId)
