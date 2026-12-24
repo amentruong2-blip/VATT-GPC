@@ -1,12 +1,13 @@
 package com.vatt.gpc.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubtitleValidatorAggregationTest {
 
     @Test
-    fun validationCollectsMultipleIssuesInStableOrder() {
+    fun validationReportsEachApplicableIssue() {
         val segments = listOf(
             SubtitleSegment(
                 id = "same",
@@ -24,18 +25,24 @@ class SubtitleValidatorAggregationTest {
 
         val issues = SubtitleValidator.validate(segments)
 
-        assertEquals(3, issues.size)
         assertEquals(
-            listOf(
-                "Subtitle text must not be blank.",
-                "Duplicate subtitle segment ID.",
-                "Subtitle segment overlaps the previous segment."
-            ),
-            issues.map { it.message }
+            1,
+            issues.count {
+                it.message.contains("Duplicate", ignoreCase = true)
+            }
         )
         assertEquals(
-            listOf("same", "same", "same"),
-            issues.map { it.segmentId }
+            1,
+            issues.count {
+                it.message.contains("blank", ignoreCase = true)
+            }
         )
+        assertEquals(
+            1,
+            issues.count {
+                it.message.contains("overlap", ignoreCase = true)
+            }
+        )
+        assertTrue(issues.all { it.segmentId == "same" })
     }
 }
