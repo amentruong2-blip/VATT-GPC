@@ -96,7 +96,7 @@ fun OnlineAiSettingsScreen(
             value = apiKey,
             onValueChange = { apiKey = it },
             label = {
-                Text(if (hasSavedKey) "API key mới (để trống nếu giữ key đã lưu)" else stringResource(R.string.online_ai_api_key))
+                Text(stringResource(R.string.online_ai_api_key))
             },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
