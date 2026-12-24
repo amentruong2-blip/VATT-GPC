@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -151,7 +151,7 @@ fun AutoEditScreen(
         }
     }
     val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { backgroundMusicUri = it }
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack, enabled = !isRunning) { Text("← ${tr(AutoEditTextKey.BACK)}") }
         Text(tr(AutoEditTextKey.TITLE)); Text(tr(AutoEditTextKey.DESCRIPTION))
         Text("${tr(if (isAsrModelInstalled) AutoEditTextKey.MODEL_INSTALLED else AutoEditTextKey.MODEL_NOT_INSTALLED)}: ${asrLanguage.languageTag.uppercase()}")
