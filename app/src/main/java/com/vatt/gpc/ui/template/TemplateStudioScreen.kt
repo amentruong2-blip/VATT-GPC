@@ -133,7 +133,7 @@ fun TemplateStudioScreen(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "TemplateBrain rule-based đề xuất mẫu dựng theo metadata thật của video.",
+            text = stringResource(R.string.template_description),
             color = VattTextSecondary,
             fontSize = 14.sp
         )
@@ -154,7 +154,7 @@ fun TemplateStudioScreen(
         }
 
         Text(
-            text = "Tỉ lệ lời thoại: ${(speechRatio * 100).toInt()}%",
+            text = stringResource(R.string.template_speech_ratio) + ": ${(speechRatio * 100).toInt()}%",
             color = VattTextPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold
@@ -168,7 +168,7 @@ fun TemplateStudioScreen(
         OutlinedTextField(
             value = sceneCountText,
             onValueChange = { sceneCountText = it.filter { char -> char.isDigit() } },
-            label = { Text("Số cảnh (sceneCount)") },
+            label = { Text(stringResource(R.string.template_scene_count)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
@@ -179,7 +179,7 @@ fun TemplateStudioScreen(
                 onCheckedChange = { hasSubtitles = it }
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Video đã có phụ đề", color = VattTextPrimary, fontSize = 15.sp)
+            Text(stringResource(R.string.template_has_subtitles), color = VattTextPrimary, fontSize = 15.sp)
         }
 
         Button(
@@ -254,7 +254,7 @@ fun TemplateStudioScreen(
                     Text("Nhạc nền: ${result.musicMood}", color = VattTextPrimary, fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Lý do",
+                        text = stringResource(R.string.template_recommended),
                         color = VattPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
