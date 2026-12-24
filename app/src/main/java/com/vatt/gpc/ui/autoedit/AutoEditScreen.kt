@@ -146,7 +146,7 @@ fun AutoEditScreen(
             val project = VideoProject(id = "project-$nowMs", name = title.ifBlank { tr(AutoEditTextKey.TITLE) }, sourceVideoPath = uri.toString(), outputWidth = if (w > 0) w else 1920, outputHeight = if (h > 0) h else 1080, status = ProjectStatus.DRAFT, progress = 0, createdAt = nowMs)
             currentProject = project
             try { projectStore.save(project, subtitles) } catch (_: Exception) {}
-            val note = if (w > 0 && h > 0) " (${w}x${h}, ${dur / 1000L}s)" else ""
+            val note = if (w > 0 && h > 0) " (${context.getString(R.string.auto_edit_size, w, h)}, ${context.getString(R.string.auto_edit_seconds, dur / 1000L)})" else ""
             status = "${tr(AutoEditTextKey.CHOOSE_VIDEO)}$note"
         }
     }
