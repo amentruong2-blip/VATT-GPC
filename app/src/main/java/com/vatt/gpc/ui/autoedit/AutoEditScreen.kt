@@ -74,10 +74,10 @@ fun AutoEditScreen(
     var backgroundMusicVolume by rememberSaveable { mutableFloatStateOf(0.35f) }
     var titleDurationSeconds by rememberSaveable { mutableFloatStateOf(3f) }
     var title by remember { mutableStateOf(tr(AutoEditTextKey.TITLE)) }
-    var enableVision by remember { mutableStateOf(false) }
-    var enableOnlineAi by remember { mutableStateOf(false) }
+    var enableVision by rememberSaveable { mutableStateOf(false) }
+    var enableOnlineAi by rememberSaveable { mutableStateOf(false) }
     var asrLanguage by remember { mutableStateOf(AsrLanguage.VIETNAMESE) }
-    var enableMotion by remember { mutableStateOf(true) }
+    var enableMotion by rememberSaveable { mutableStateOf(true) }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }; var exportPreset by remember { mutableStateOf(ExportPreset.TIKTOK) }
     var isRunning by remember { mutableStateOf(false) }; var exportFailed by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
