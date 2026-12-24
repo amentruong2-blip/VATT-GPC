@@ -133,7 +133,7 @@ class SecureApiKeyStore(context: Context) {
         const val KEY_PROVIDER = "provider"
         const val KEY_MODEL = "model"
         const val KEY_ENABLED = "enabled"
-        const val KEY_CONSENT = "consent_given"
+        const val KEY_CONSENT = "consent_given"; const val KEY_BASE_URL = "online_ai_base_url"
         const val KEY_ALIAS = "vatt_gpc_online_ai_key"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
