@@ -63,10 +63,10 @@ fun TemplateStudioScreen(
 ) {
     val context = LocalContext.current
     val templateBrain = remember { TemplateBrain() }; val scope = rememberCoroutineScope(); var isAnalyzing by remember { mutableStateOf(false) }
-    var selectedVideo by remember { mutableStateOf<Uri?>(null) }
-    var videoWidth by remember { mutableIntStateOf(0) }
-    var videoHeight by remember { mutableIntStateOf(0) }
-    var durationMs by remember { mutableLongStateOf(0L) }
+    var selectedVideo by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var videoWidth by rememberSaveable { mutableIntStateOf(0) }
+    var videoHeight by rememberSaveable { mutableIntStateOf(0) }
+    var durationMs by rememberSaveable { mutableLongStateOf(0L) }
     var speechRatio by rememberSaveable { mutableFloatStateOf(0.5f) }
     var sceneCountText by rememberSaveable { mutableStateOf("1") }
     var hasSubtitles by rememberSaveable { mutableStateOf(false) }
