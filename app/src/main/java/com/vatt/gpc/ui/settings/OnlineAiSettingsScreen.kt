@@ -43,7 +43,7 @@ fun OnlineAiSettingsScreen(
     val context = LocalContext.current; val savedMessage = stringResource(R.string.online_ai_saved); val baseUrlLabel = stringResource(R.string.online_ai_base_url); val baseUrlHint = stringResource(R.string.online_ai_base_url_hint); val baseUrlInvalid = stringResource(R.string.online_ai_base_url_invalid); val compatibleWarning = stringResource(R.string.online_ai_compatible_warning); val consentRequired = stringResource(R.string.online_ai_consent_required); val saveFailed = stringResource(R.string.online_ai_save_failed); val unknownError = stringResource(R.string.online_ai_unknown_error); val keysDeleted = stringResource(R.string.online_ai_keys_deleted)
     val store = remember { SecureApiKeyStore(context) }
     val initial = remember { store.loadSettings() }
-    var provider by remember { mutableStateOf(initial.provider) }
+    var provider by rememberSaveable { mutableStateOf(initial.provider) }
     var model by rememberSaveable { mutableStateOf(initial.model) }
     var enabled by rememberSaveable { mutableStateOf(initial.enabled) }
     var consentGiven by rememberSaveable { mutableStateOf(initial.consentGiven) }
