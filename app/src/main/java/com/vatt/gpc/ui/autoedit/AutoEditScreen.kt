@@ -169,7 +169,7 @@ fun AutoEditScreen(
             OutlinedButton(onClick = { aspectRatio = EditAspectRatio.LANDSCAPE_16_9 }, enabled = !isRunning) { Text((if (aspectRatio == EditAspectRatio.LANDSCAPE_16_9) "✓ " else "") + stringResource(R.string.auto_edit_landscape)) }
         }
         if (title.isNotBlank()) {
-            Text("${tr(AutoEditTextKey.TITLE_DURATION)}: ${titleDurationSeconds.toInt()}s")
+            Text("${tr(AutoEditTextKey.TITLE_DURATION)}: ${stringResource(R.string.auto_edit_seconds, titleDurationSeconds.toInt())}")
             Slider(titleDurationSeconds, { titleDurationSeconds = it }, valueRange = 1f..5f, steps = 3, enabled = !isRunning)
         }
         Text(stringResource(R.string.auto_edit_applied_template, appliedTemplate.name))
