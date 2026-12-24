@@ -67,9 +67,9 @@ fun TemplateStudioScreen(
     var videoWidth by remember { mutableIntStateOf(0) }
     var videoHeight by remember { mutableIntStateOf(0) }
     var durationMs by remember { mutableLongStateOf(0L) }
-    var speechRatio by remember { mutableFloatStateOf(0.5f) }
-    var sceneCountText by remember { mutableStateOf("1") }
-    var hasSubtitles by remember { mutableStateOf(false) }
+    var speechRatio by rememberSaveable { mutableFloatStateOf(0.5f) }
+    var sceneCountText by rememberSaveable { mutableStateOf("1") }
+    var hasSubtitles by rememberSaveable { mutableStateOf(false) }
     var report by remember { mutableStateOf<TemplateRecommendationReport?>(null) }
     val initialStatus = stringResource(R.string.template_status_initial); val analysisComplete = stringResource(R.string.template_analysis_complete); val noWarnings = stringResource(R.string.template_no_warnings); var status by rememberSaveable { mutableStateOf(initialStatus) }
     var error by rememberSaveable { mutableStateOf("") }
