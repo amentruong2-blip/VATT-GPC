@@ -17,7 +17,7 @@ import org.json.JSONObject
  * và có API key. Không log key. OpenAI-compatible chỉ dùng
  * base URL HTTPS đã qua validator.
  */
-data class OnlineAiClientMessages(val disabled: String, val consent: String, val missingKey: String, val invalidBaseUrl: String, val emptyPrompt: String) { companion object { fun fromContext(context: Context) = OnlineAiClientMessages(context.getString(R.string.online_ai_error_disabled), context.getString(R.string.online_ai_error_consent), context.getString(R.string.online_ai_error_missing_key), context.getString(R.string.online_ai_error_invalid_base_url), context.getString(R.string.online_ai_error_empty_prompt)) } }; class OnlineAiClient internal constructor(private val settingsProvider: () -> OnlineAiSettings, private val apiKeyProvider: (OnlineAiProvider) -> String?, private val transport: OnlineAiTransport, private val messages: OnlineAiClientMessages) { constructor(context: Context) : this(settingsProvider = SecureApiKeyStore(context)::loadSettings, apiKeyProvider = SecureApiKeyStore(context)::loadApiKey, transport = HttpOnlineAiTransport(), messages = OnlineAiClientMessages.fromContext(context))
+data class OnlineAiClientMessages(val disabled: String, val consent: String, val missingKey: String, val invalidBaseUrl: String, val emptyPrompt: String, val missingModel: String = "No model is configured.") { companion object { fun fromContext(context: Context) = OnlineAiClientMessages(context.getString(R.string.online_ai_error_disabled), context.getString(R.string.online_ai_error_consent), context.getString(R.string.online_ai_error_missing_key), context.getString(R.string.online_ai_error_invalid_base_url), context.getString(R.string.online_ai_error_empty_prompt), context.getString(R.string.online_ai_error_missing_model)) } }; class OnlineAiClient internal constructor(private val settingsProvider: () -> OnlineAiSettings, private val apiKeyProvider: (OnlineAiProvider) -> String?, private val transport: OnlineAiTransport, private val messages: OnlineAiClientMessages) { constructor(context: Context) : this(settingsProvider = SecureApiKeyStore(context)::loadSettings, apiKeyProvider = SecureApiKeyStore(context)::loadApiKey, transport = HttpOnlineAiTransport(), messages = OnlineAiClientMessages.fromContext(context))
     // Dependencies are injected for unit tests.
 
     fun analyzeFrames(prompt: String, frames: List<VideoFrameSample>): Result<String> =
@@ -33,7 +33,7 @@ data class OnlineAiClientMessages(val disabled: String, val consent: String, val
         val apiKey = apiKeyProvider(settings.provider)
             ?: throw IllegalStateException(messages.missingKey)
         val model = settings.model.ifBlank { settings.provider.defaultModel }
-        require(model.isNotBlank()) { "Chưa cấu hình model." }
+        require(model.isNotBlank()) { messages.missingModel }
         val text = when (settings.provider) {
             OnlineAiProvider.OPENAI -> requestOpenAi(apiKey = apiKey, model = model, prompt = prompt, frames = frames)
             OnlineAiProvider.ANTHROPIC -> requestAnthropic(apiKey, model, prompt, frames)
