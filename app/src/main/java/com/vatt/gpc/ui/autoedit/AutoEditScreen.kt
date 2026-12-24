@@ -76,7 +76,7 @@ fun AutoEditScreen(
     var title by rememberSaveable { mutableStateOf(tr(AutoEditTextKey.TITLE)) }
     var enableVision by rememberSaveable { mutableStateOf(false) }
     var enableOnlineAi by rememberSaveable { mutableStateOf(false) }
-    var asrLanguage by remember { mutableStateOf(AsrLanguage.VIETNAMESE) }
+    var asrLanguage by rememberSaveable { mutableStateOf(AsrLanguage.VIETNAMESE) }
     var enableMotion by rememberSaveable { mutableStateOf(true) }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }; var exportPreset by remember { mutableStateOf(ExportPreset.TIKTOK) }
     var isRunning by remember { mutableStateOf(false) }; var exportFailed by rememberSaveable { mutableStateOf(false) }
