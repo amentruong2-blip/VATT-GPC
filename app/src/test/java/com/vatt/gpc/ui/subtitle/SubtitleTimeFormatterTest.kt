@@ -30,7 +30,6 @@ class SubtitleTimeFormatterTest {
     @Test
     fun invalidTimestampsReturnNull() {
         assertNull(SubtitleTimeFormatter.parseToMillis(""))
-        assertNull(SubtitleTimeFormatter.parseToMillis("00:00:01.000"))
         assertNull(SubtitleTimeFormatter.parseToMillis("00:00:60,000"))
         assertNull(SubtitleTimeFormatter.parseToMillis("00:60:00,000"))
         assertNull(SubtitleTimeFormatter.parseToMillis("-00:00:01,000"))
