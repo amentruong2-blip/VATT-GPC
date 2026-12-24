@@ -11,7 +11,7 @@ class OnlineAiClientTest {
     private val messages = OnlineAiClientMessages("disabled", "consent", "missing", "invalid", "empty")
 
     private class FakeTransport : OnlineAiTransport {
-        var calls = 0
+        var calls = 0; var response = "{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}"
         var url: String? = null
         var body: JSONObject? = null
         var headers: Map<String, String> = emptyMap()
@@ -20,7 +20,7 @@ class OnlineAiClientTest {
             this.url = url
             this.body = body
             this.headers = headers
-            return "{\"choices\":[{\"message\":{\"content\":\"OK\"}}]}"
+            return response
         }
     }
 
@@ -67,4 +67,4 @@ class OnlineAiClientTest {
         assertEquals("missing", missing.chat("hello").exceptionOrNull()?.message)
         assertEquals(0, transport.calls)
     }
-@Test fun missingModelFailsWithoutTransport() { val transport = FakeTransport(); var keyReads = 0; val client = OnlineAiClient({ settings(model = "") }, { keyReads++; "test-key" }, transport, messages.copy(missingModel = "model-missing")); val result = client.chat("hello"); assertTrue(result.isFailure); assertEquals("model-missing", result.exceptionOrNull()?.message); assertEquals(0, transport.calls); assertEquals(1, keyReads) } }
+@Test fun missingModelFailsWithoutTransport() { val transport = FakeTransport(); var keyReads = 0; val client = OnlineAiClient({ settings(model = "") }, { keyReads++; "test-key" }, transport, messages.copy(missingModel = "model-missing")); val result = client.chat("hello"); assertTrue(result.isFailure); assertEquals("model-missing", result.exceptionOrNull()?.message); assertEquals(0, transport.calls); assertEquals(0, keyReads) } @Test fun emptyResponseFailsWithLocalizedMessage() { val transport = FakeTransport().apply { response = "{\"choices\":[{\"message\":{\"content\":\"\"}}]}" }; val client = OnlineAiClient({ settings() }, { "test-key" }, transport, messages.copy(emptyResponse = "empty-response")); val result = client.chat("hello"); assertTrue(result.isFailure); assertEquals("empty-response", result.exceptionOrNull()?.message); assertEquals(1, transport.calls) } }
