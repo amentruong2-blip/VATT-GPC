@@ -33,7 +33,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.remember; import androidx.compose.runtime.rememberCoroutineScope; import kotlinx.coroutines.Dispatchers; import kotlinx.coroutines.launch; import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +62,7 @@ fun TemplateStudioScreen(
     modifier: Modifier = Modifier, onApplyTemplate: (AppliedTemplate) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val templateBrain = remember { TemplateBrain() }
+    val templateBrain = remember { TemplateBrain() }; val scope = rememberCoroutineScope(); var isAnalyzing by remember { mutableStateOf(false) }
     var selectedVideo by remember { mutableStateOf<Uri?>(null) }
     var videoWidth by remember { mutableIntStateOf(0) }
     var videoHeight by remember { mutableIntStateOf(0) }
@@ -184,7 +184,7 @@ fun TemplateStudioScreen(
 
         Button(
             onClick = {
-                val sceneCount = sceneCountText.toIntOrNull()
+                if (isAnalyzing) return@Button; val sceneCount = sceneCountText.toIntOrNull()
                 when {
                     selectedVideo == null || videoWidth <= 0 || videoHeight <= 0 || durationMs <= 0L -> {
                         error = "Hãy chọn video đọc được metadata trước."
@@ -196,31 +196,26 @@ fun TemplateStudioScreen(
                     }
                     else -> {
                         error = ""
-                        when (val result = templateBrain.execute(
+                        isAnalyzing = true; scope.launch { val result = withContext(Dispatchers.Default) { templateBrain.execute(
                             TemplateRecommendationRequest(
                                 videoWidth = videoWidth,
                                 videoHeight = videoHeight,
                                 durationMs = durationMs,
                                 speechRatio = speechRatio.toDouble(),
                                 sceneCount = sceneCount,
-                                hasSubtitles = hasSubtitles
-                            )
-                        )) {
+                                hasSubtitles = hasSubtitles))}; when (result) {
                             is AiResult.Success -> {
                                 report = result.output
-                                status = "Phân tích template hoàn tất."
+                                status = "Phân tích template hoàn tất."; isAnalyzing = false
                             }
                             is AiResult.Failure -> {
                                 report = null
-                                error = "Lỗi TemplateBrain: ${result.error.message}"
-                            }
-                        }
-                    }
+                                error = "Lỗi TemplateBrain: ${result.error.message}"; isAnalyzing = false } } } }
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.template_analyze))
+            Text(if (isAnalyzing) stringResource(R.string.template_analyzing) else stringResource(R.string.template_analyze))
         }
 
         if (error.isNotBlank()) {
