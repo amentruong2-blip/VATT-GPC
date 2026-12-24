@@ -96,7 +96,7 @@ fun AutoEditScreen(
     var isAsrModelInstalled by remember { mutableStateOf(checkAsrModelInstalled()) }
     var isDownloadingAsrModel by remember { mutableStateOf(false) }
     var asrDownloadProgress by remember { mutableIntStateOf(0) }
-    var asrModelStatus by remember { mutableStateOf(tr(if (checkAsrModelInstalled()) AutoEditTextKey.MODEL_INSTALLED else AutoEditTextKey.MODEL_NOT_INSTALLED)) }
+    var asrModelStatus by rememberSaveable { mutableStateOf(tr(if (checkAsrModelInstalled()) AutoEditTextKey.MODEL_INSTALLED else AutoEditTextKey.MODEL_NOT_INSTALLED)) }
     val asrDownloadExecutor = remember { Executors.newSingleThreadExecutor() }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     fun startAsrModelDownload() {
