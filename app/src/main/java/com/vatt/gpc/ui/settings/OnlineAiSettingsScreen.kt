@@ -40,7 +40,7 @@ fun OnlineAiSettingsScreen(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val savedMessage = stringResource(R.string.online_ai_saved)
     val store = remember { SecureApiKeyStore(context) }
     val initial = remember { store.loadSettings() }
     var provider by remember { mutableStateOf(initial.provider) }
@@ -67,7 +67,7 @@ fun OnlineAiSettingsScreen(
                 "" +
                 ""
         )
-        Text("Nhà cung cấp", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.online_ai_provider), style = MaterialTheme.typography.titleMedium)
         OnlineAiProvider.entries.forEach { item ->
             FilterChip(
                 selected = provider == item,
@@ -112,7 +112,7 @@ fun OnlineAiSettingsScreen(
                 onCheckedChange = { enabled = it },
                 enabled = consentGiven
             )
-            Text("Bật Online AI")
+            Text(stringResource(R.string.online_ai_enable))
         }
         Button(
             onClick = {
@@ -138,7 +138,7 @@ fun OnlineAiSettingsScreen(
                         consentGiven = consentGiven
                     )
                 )
-                status = "Đã lưu cài đặt Online AI."
+                status = savedMessage
             },
             modifier = Modifier.fillMaxWidth()
         ) {
