@@ -27,7 +27,7 @@ import androidx.compose.ui.Modifier;import androidx.compose.ui.res.stringResourc
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.vatt.gpc.security.OnlineAiProvider
+import com.vatt.gpc.security.OnlineAiProvider; import com.vatt.gpc.ai.OnlineAiBaseUrlValidator
 import com.vatt.gpc.security.OnlineAiSettings
 import com.vatt.gpc.security.SecureApiKeyStore
 
@@ -40,14 +40,14 @@ fun OnlineAiSettingsScreen(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current; val savedMessage = stringResource(R.string.online_ai_saved)
+    val context = LocalContext.current; val savedMessage = stringResource(R.string.online_ai_saved); val baseUrlLabel = stringResource(R.string.online_ai_base_url); val baseUrlHint = stringResource(R.string.online_ai_base_url_hint); val baseUrlInvalid = stringResource(R.string.online_ai_base_url_invalid); val compatibleWarning = stringResource(R.string.online_ai_compatible_warning); val consentRequired = stringResource(R.string.online_ai_consent_required); val saveFailed = stringResource(R.string.online_ai_save_failed); val unknownError = stringResource(R.string.online_ai_unknown_error); val keysDeleted = stringResource(R.string.online_ai_keys_deleted)
     val store = remember { SecureApiKeyStore(context) }
     val initial = remember { store.loadSettings() }
     var provider by remember { mutableStateOf(initial.provider) }
     var model by remember { mutableStateOf(initial.model) }
     var enabled by remember { mutableStateOf(initial.enabled) }
     var consentGiven by remember { mutableStateOf(initial.consentGiven) }
-    var apiKey by remember { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf("") }; var baseUrl by remember { mutableStateOf(initial.baseUrl) }
     var hasSavedKey by remember { mutableStateOf(store.hasApiKey(initial.provider)) }
     var status by remember { mutableStateOf("") }
 
@@ -83,7 +83,7 @@ fun OnlineAiSettingsScreen(
             )
         }
         if (provider == OnlineAiProvider.OPENAI_COMPATIBLE) {
-            Text("OpenAI-compatible chưa được hỗ trợ gọi mạng trong bản này.")
+            Text(compatibleWarning); OutlinedTextField(value = baseUrl, onValueChange = { baseUrl = it }, label = { Text(baseUrlLabel) }, placeholder = { Text(baseUrlHint) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
         OutlinedTextField(
             value = model,
@@ -117,14 +117,14 @@ fun OnlineAiSettingsScreen(
         Button(
             onClick = {
                 if (enabled && !consentGiven) {
-                    status = "Cần đồng ý trước khi bật Online AI."
+                    status = consentRequired
                     return@Button
                 }
-                if (apiKey.isNotBlank()) {
+                val normalizedBaseUrl = if (provider == OnlineAiProvider.OPENAI_COMPATIBLE) OnlineAiBaseUrlValidator.normalizeOrNull(baseUrl) else baseUrl.trim(); if (provider == OnlineAiProvider.OPENAI_COMPATIBLE && normalizedBaseUrl == null) { status = baseUrlInvalid; return@Button }; if (normalizedBaseUrl != null) baseUrl = normalizedBaseUrl; if (apiKey.isNotBlank()) {
                     val result = store.saveApiKey(provider, apiKey)
                     if (result.isFailure) {
-                        status = "Không lưu được API key: " +
-                            (result.exceptionOrNull()?.message ?: "lỗi không rõ")
+                        status = saveFailed + " " +
+                            (result.exceptionOrNull()?.message ?: unknownError)
                         return@Button
                     }
                     apiKey = ""
@@ -135,7 +135,7 @@ fun OnlineAiSettingsScreen(
                         provider = provider,
                         model = model.trim().ifBlank { provider.defaultModel },
                         enabled = enabled && consentGiven,
-                        consentGiven = consentGiven
+                        consentGiven = consentGiven, baseUrl = normalizedBaseUrl.orEmpty()
                     )
                 )
                 status = savedMessage
@@ -149,7 +149,7 @@ fun OnlineAiSettingsScreen(
                 onClick = {
                     store.deleteApiKey(provider)
                     hasSavedKey = false
-                    status = "Đã xoá API key của " + provider.displayName + "."
+                    status = keysDeleted
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
