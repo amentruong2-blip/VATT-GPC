@@ -245,8 +245,8 @@ fun TemplateStudioScreen(
                         fontSize = 14.sp
                     )
                     Text("${stringResource(R.string.template_subtitle_style)}: ${result.subtitleStyle}", color = VattTextPrimary, fontSize = 14.sp)
-                    Text("Chuyển cảnh: ${result.transitionStyle}", color = VattTextPrimary, fontSize = 14.sp)
-                    Text("Nhạc nền: ${result.musicMood}", color = VattTextPrimary, fontSize = 14.sp)
+                    Text("${stringResource(R.string.template_transition_style)}: ${result.transitionStyle}", color = VattTextPrimary, fontSize = 14.sp)
+                    Text("${stringResource(R.string.template_music_mood)}: ${result.musicMood}", color = VattTextPrimary, fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.template_recommended),
