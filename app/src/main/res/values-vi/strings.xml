@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VATT-GPC</string>
+    <string name="app_name">VATT-GPC</string><string name="online_ai_title">Cài đặt AI trực tuyến</string><string name="online_ai_description">Cấu hình kết nối AI trực tuyến.</string><string name="online_ai_consent">Tôi đồng ý chia sẻ dữ liệu với nhà cung cấp AI đã chọn.</string><string name="online_ai_api_key">Khóa API</string><string name="online_ai_model">Mô hình</string><string name="online_ai_base_url">URL cơ sở</string><string name="online_ai_clear">Xóa khóa API</string>
 
     <string name="common_back">Quay lại</string>
     <string name="common_cancel">Hủy</string>
