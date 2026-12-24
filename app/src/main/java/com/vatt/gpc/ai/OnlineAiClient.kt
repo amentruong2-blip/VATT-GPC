@@ -4,10 +4,6 @@ import android.content.Context; import com.vatt.gpc.R; import com.vatt.gpc.secur
 import com.vatt.gpc.security.OnlineAiProvider
 import com.vatt.gpc.security.SecureApiKeyStore
 import com.vatt.gpc.video.VideoFrameSample
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONObject
@@ -178,41 +174,4 @@ data class OnlineAiClientMessages(val disabled: String, val consent: String, val
         return builder.toString()
     }
 
-    private fun postJson(
-        url: String,
-        body: JSONObject,
-        headers: Map<String, String>
-    ): String {
-        return transport.postJson(url, body, headers); val connection = URL(url).openConnection() as HttpURLConnection
-        try {
-            connection.requestMethod = "POST"
-            connection.connectTimeout = 30_000
-            connection.readTimeout = 60_000
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json")
-            headers.forEach { (name, value) ->
-                connection.setRequestProperty(name, value)
-            }
-            connection.outputStream.use { output ->
-                output.write(body.toString().toByteArray(Charsets.UTF_8))
-            }
-            val status = connection.responseCode
-            val stream = if (status in 200..299) {
-                connection.inputStream
-            } else {
-                connection.errorStream
-            }
-            val response = stream?.use { input ->
-                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
-            }.orEmpty()
-            if (status !in 200..299) {
-                throw IllegalStateException(
-                    "Online AI HTTP " + status + ": " + response.take(500)
-                )
-            }
-            return response
-        } finally {
-            connection.disconnect()
-        }
-    }
-}
+    private fun postJson(url: String, body: JSONObject, headers: Map<String, String>): String = transport.postJson(url, body, headers) }
