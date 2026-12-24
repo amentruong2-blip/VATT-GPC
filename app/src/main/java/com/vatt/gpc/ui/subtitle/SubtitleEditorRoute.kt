@@ -32,13 +32,13 @@ fun SubtitleEditorRoute(
 
     fun sourceName(uri: Uri): String {
         var name = "phu-de.srt"
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        runCatching { context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (index >= 0) cursor.getString(index)?.takeIf { it.isNotBlank() }?.let { name = it }
             }
         }
-        return name
+        }; return name
     }
 
     val importLauncher = rememberLauncherForActivityResult(
