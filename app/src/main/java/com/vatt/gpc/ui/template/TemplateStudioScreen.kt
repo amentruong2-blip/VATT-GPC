@@ -104,12 +104,12 @@ fun TemplateStudioScreen(
             report = null
             error = ""
             status = if (videoWidth > 0 && videoHeight > 0 && durationMs > 0L) {
-                "Đã đọc metadata: ${videoWidth}x${videoHeight}, ${durationMs / 1000}s."
+                context.getString(R.string.template_metadata_read_success, videoWidth, videoHeight, durationMs / 1000)
             } else {
-                "Không đọc đủ metadata video (kích thước/thời lượng)."
+                context.getString(R.string.template_metadata_incomplete)
             }
         } catch (exception: Exception) {
-            error = "Lỗi đọc metadata: ${exception.message ?: exception.javaClass.simpleName}"
+            error = context.getString(R.string.template_metadata_read_error, exception.message ?: exception.javaClass.simpleName)
         } finally {
             retriever.release()
         }
@@ -147,7 +147,7 @@ fun TemplateStudioScreen(
         Text(status, color = VattTextSecondary, fontSize = 14.sp)
         if (selectedVideo != null && videoWidth > 0) {
             Text(
-                text = "Video: ${videoWidth}x${videoHeight} · ${durationMs / 1000}s",
+                text = stringResource(R.string.template_video_info, videoWidth, videoHeight, durationMs / 1000),
                 color = VattTextPrimary,
                 fontSize = 14.sp
             )
