@@ -1,6 +1,6 @@
 package com.vatt.gpc.ai
 
-import android.content.Context
+import android.content.Context; import com.vatt.gpc.R; import com.vatt.gpc.security.OnlineAiSettings
 import com.vatt.gpc.security.OnlineAiProvider
 import com.vatt.gpc.security.SecureApiKeyStore
 import com.vatt.gpc.video.VideoFrameSample
@@ -17,8 +17,8 @@ import org.json.JSONObject
  * và có API key. Không log key. OpenAI-compatible chỉ dùng
  * base URL HTTPS đã qua validator.
  */
-class OnlineAiClient(context: Context) {
-    private val store = SecureApiKeyStore(context)
+data class OnlineAiClientMessages(val disabled: String, val consent: String, val missingKey: String, val invalidBaseUrl: String, val emptyPrompt: String) { companion object { fun fromContext(context: Context) = OnlineAiClientMessages(context.getString(R.string.online_ai_error_disabled), context.getString(R.string.online_ai_error_consent), context.getString(R.string.online_ai_error_missing_key), context.getString(R.string.online_ai_error_invalid_base_url), context.getString(R.string.online_ai_error_empty_prompt)) } }; class OnlineAiClient internal constructor(private val settingsProvider: () -> OnlineAiSettings, private val apiKeyProvider: (OnlineAiProvider) -> String?, private val transport: OnlineAiTransport, private val messages: OnlineAiClientMessages) { constructor(context: Context) : this(settingsProvider = SecureApiKeyStore(context)::loadSettings, apiKeyProvider = SecureApiKeyStore(context)::loadApiKey, transport = HttpOnlineAiTransport(), messages = OnlineAiClientMessages.fromContext(context))
+    // Dependencies are injected for unit tests.
 
     fun analyzeFrames(prompt: String, frames: List<VideoFrameSample>): Result<String> =
         request(prompt, frames)
@@ -26,12 +26,12 @@ class OnlineAiClient(context: Context) {
     fun chat(prompt: String): Result<String> = request(prompt, emptyList())
 
     private fun request(prompt: String, frames: List<VideoFrameSample>): Result<String> = try {
-        val settings = store.loadSettings()
-        require(settings.enabled) { "Online AI đang tắt." }
-        require(settings.consentGiven) { "Chưa có đồng ý gửi dữ liệu tới Online AI." }
-        require(prompt.isNotBlank()) { "Prompt trống." }; val compatibleEndpoint = if (settings.provider == OnlineAiProvider.OPENAI_COMPATIBLE) OnlineAiBaseUrlValidator.chatCompletionsEndpointOrNull(settings.baseUrl) ?: throw IllegalStateException("Base URL OpenAI-compatible không hợp lệ.") else null
-        val apiKey = store.loadApiKey(settings.provider)
-            ?: throw IllegalStateException("Chưa có API key cho " + settings.provider.displayName + ".")
+        val settings = settingsProvider()
+        require(settings.enabled) { messages.disabled }
+        require(settings.consentGiven) { messages.consent }
+        require(prompt.isNotBlank()) { messages.emptyPrompt }; val compatibleEndpoint = if (settings.provider == OnlineAiProvider.OPENAI_COMPATIBLE) OnlineAiBaseUrlValidator.chatCompletionsEndpointOrNull(settings.baseUrl) ?: throw IllegalStateException(messages.invalidBaseUrl) else null
+        val apiKey = apiKeyProvider(settings.provider)
+            ?: throw IllegalStateException(messages.missingKey)
         val model = settings.model.ifBlank { settings.provider.defaultModel }
         require(model.isNotBlank()) { "Chưa cấu hình model." }
         val text = when (settings.provider) {
@@ -39,7 +39,7 @@ class OnlineAiClient(context: Context) {
             OnlineAiProvider.ANTHROPIC -> requestAnthropic(apiKey, model, prompt, frames)
             OnlineAiProvider.GOOGLE_AI -> requestGoogle(apiKey, model, prompt, frames)
             OnlineAiProvider.OPENAI_COMPATIBLE -> requestOpenAi(apiKey = apiKey, model = model, prompt = prompt, frames = frames, endpoint = compatibleEndpoint ?: throw IllegalStateException(
-                "Base URL OpenAI-compatible không hợp lệ.")
+                messages.invalidBaseUrl)
             )
         }
         Result.success(text)
@@ -183,7 +183,7 @@ class OnlineAiClient(context: Context) {
         body: JSONObject,
         headers: Map<String, String>
     ): String {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        return transport.postJson(url, body, headers); val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 30_000
