@@ -14,8 +14,8 @@ import org.json.JSONObject
 
 /**
  * Client Online AI BYOK. Chỉ gọi mạng khi người dùng đã bật, đã consent
- * và có API key. Không log key. OpenAI-compatible bị chặn vì chưa có
- * base URL an toàn được cấu hình.
+ * và có API key. Không log key. OpenAI-compatible chỉ dùng
+ * base URL HTTPS đã qua validator.
  */
 class OnlineAiClient(context: Context) {
     private val store = SecureApiKeyStore(context)
@@ -29,17 +29,17 @@ class OnlineAiClient(context: Context) {
         val settings = store.loadSettings()
         require(settings.enabled) { "Online AI đang tắt." }
         require(settings.consentGiven) { "Chưa có đồng ý gửi dữ liệu tới Online AI." }
-        require(prompt.isNotBlank()) { "Prompt trống." }
+        require(prompt.isNotBlank()) { "Prompt trống." }; val compatibleEndpoint = if (settings.provider == OnlineAiProvider.OPENAI_COMPATIBLE) OnlineAiBaseUrlValidator.chatCompletionsEndpointOrNull(settings.baseUrl) ?: throw IllegalStateException("Base URL OpenAI-compatible không hợp lệ.") else null
         val apiKey = store.loadApiKey(settings.provider)
             ?: throw IllegalStateException("Chưa có API key cho " + settings.provider.displayName + ".")
         val model = settings.model.ifBlank { settings.provider.defaultModel }
         require(model.isNotBlank()) { "Chưa cấu hình model." }
         val text = when (settings.provider) {
-            OnlineAiProvider.OPENAI -> requestOpenAi(apiKey, model, prompt, frames)
+            OnlineAiProvider.OPENAI -> requestOpenAi(apiKey = apiKey, model = model, prompt = prompt, frames = frames)
             OnlineAiProvider.ANTHROPIC -> requestAnthropic(apiKey, model, prompt, frames)
             OnlineAiProvider.GOOGLE_AI -> requestGoogle(apiKey, model, prompt, frames)
-            OnlineAiProvider.OPENAI_COMPATIBLE -> throw IllegalStateException(
-                "OpenAI-compatible chưa được hỗ trợ trong bản này."
+            OnlineAiProvider.OPENAI_COMPATIBLE -> requestOpenAi(apiKey = apiKey, model = model, prompt = prompt, frames = frames, endpoint = compatibleEndpoint ?: throw IllegalStateException(
+                "Base URL OpenAI-compatible không hợp lệ.")
             )
         }
         Result.success(text)
@@ -47,7 +47,7 @@ class OnlineAiClient(context: Context) {
         Result.failure(error)
     }
 
-    private fun requestOpenAi(
+    private fun requestOpenAi(endpoint: String = "https://api.openai.com/v1/chat/completions",
         apiKey: String,
         model: String,
         prompt: String,
@@ -78,7 +78,7 @@ class OnlineAiClient(context: Context) {
                 )
             )
         val response = postJson(
-            url = "https://api.openai.com/v1/chat/completions",
+            url = endpoint,
             body = body,
             headers = mapOf("Authorization" to "Bearer " + apiKey)
         )
