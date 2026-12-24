@@ -71,8 +71,8 @@ fun AutoEditScreen(
     var currentProject by remember { mutableStateOf<VideoProject?>(null) }
     var selectedVideo by rememberSaveable { mutableStateOf<Uri?>(null) }
     var backgroundMusicUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var backgroundMusicVolume by remember { mutableFloatStateOf(0.35f) }
-    var titleDurationSeconds by remember { mutableFloatStateOf(3f) }
+    var backgroundMusicVolume by rememberSaveable { mutableFloatStateOf(0.35f) }
+    var titleDurationSeconds by rememberSaveable { mutableFloatStateOf(3f) }
     var title by remember { mutableStateOf(tr(AutoEditTextKey.TITLE)) }
     var enableVision by remember { mutableStateOf(false) }
     var enableOnlineAi by remember { mutableStateOf(false) }
