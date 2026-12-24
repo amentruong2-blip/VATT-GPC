@@ -142,7 +142,7 @@ fun TemplateStudioScreen(
             onClick = { videoPicker.launch(arrayOf("video/*")) },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (selectedVideo == null) stringResource(R.string.template_choose_video) else "Chọn video khác")
+            Text(if (selectedVideo == null) stringResource(R.string.template_choose_video) else stringResource(R.string.template_choose_other))
         }
         Text(status, color = VattTextSecondary, fontSize = 14.sp)
         if (selectedVideo != null && videoWidth > 0) {
@@ -265,7 +265,7 @@ fun TemplateStudioScreen(
                     if (result.warnings.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Cảnh báo",
+                            text = stringResource(R.string.template_warnings),
                             color = VattWarning,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
