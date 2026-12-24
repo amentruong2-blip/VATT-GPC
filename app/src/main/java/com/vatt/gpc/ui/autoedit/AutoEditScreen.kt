@@ -187,7 +187,7 @@ fun AutoEditScreen(
         OutlinedButton(onClick = { musicPicker.launch(arrayOf("audio/*")) }, enabled = !isRunning, modifier = Modifier.fillMaxWidth()) { Text(tr(if (backgroundMusicUri == null) AutoEditTextKey.CHOOSE_MUSIC else AutoEditTextKey.CHOOSE_OTHER_MUSIC)) }
         if (backgroundMusicUri != null) {
             Text("${tr(AutoEditTextKey.BACKGROUND_MUSIC)}: $backgroundMusicUri")
-            Text("${tr(AutoEditTextKey.MUSIC_VOLUME)}: ${(backgroundMusicVolume * 100).toInt()}%")
+            Text("${tr(AutoEditTextKey.MUSIC_VOLUME)}: ${(backgroundMusicVolume * 100).toInt().coerceIn(0, 100)}%")
             Slider(backgroundMusicVolume, { backgroundMusicVolume = it }, valueRange = 0f..1f, enabled = !isRunning)
             TextButton(onClick = { backgroundMusicUri = null }, enabled = !isRunning) { Text(tr(AutoEditTextKey.REMOVE_MUSIC)) }
         }
