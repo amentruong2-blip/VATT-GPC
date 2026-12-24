@@ -17,12 +17,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember;import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.Modifier;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vatt.gpc.R
 import com.vatt.gpc.model.SubtitleEditorState
+import com.vatt.gpc.model.SubtitleValidator
 
 @Composable
 fun SubtitleEditorScreen(
@@ -33,6 +37,7 @@ fun SubtitleEditorScreen(
     modifier: Modifier = Modifier
 ) {
     val selected = state.selectedSegment
+    val validationIssues = SubtitleValidator.validate(state.segments)
 
     var startInput by rememberSaveable(selected?.id) {
         mutableStateOf(
@@ -77,6 +82,10 @@ fun SubtitleEditorScreen(
                 style = MaterialTheme.typography.bodySmall
             )
         }
+
+        SubtitleValidationPanel(
+            issues = validationIssues
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
