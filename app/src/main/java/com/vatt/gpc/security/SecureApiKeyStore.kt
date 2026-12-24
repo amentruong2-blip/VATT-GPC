@@ -21,7 +21,7 @@ data class OnlineAiSettings(
     val provider: OnlineAiProvider = OnlineAiProvider.OPENAI,
     val model: String = OnlineAiProvider.OPENAI.defaultModel,
     val enabled: Boolean = false,
-    val consentGiven: Boolean = false
+    val consentGiven: Boolean = false, val baseUrl: String = ""
 )
 
 /**
@@ -47,7 +47,7 @@ class SecureApiKeyStore(context: Context) {
             model = preferences.getString(KEY_MODEL, provider.defaultModel)
                 ?.takeIf { it.isNotBlank() } ?: provider.defaultModel,
             enabled = preferences.getBoolean(KEY_ENABLED, false),
-            consentGiven = preferences.getBoolean(KEY_CONSENT, false)
+            consentGiven = preferences.getBoolean(KEY_CONSENT, false), baseUrl = preferences.getString(KEY_BASE_URL, "")?.trim().orEmpty()
         )
     }
 
@@ -56,7 +56,7 @@ class SecureApiKeyStore(context: Context) {
             .putString(KEY_PROVIDER, settings.provider.name)
             .putString(KEY_MODEL, settings.model.trim())
             .putBoolean(KEY_ENABLED, settings.enabled)
-            .putBoolean(KEY_CONSENT, settings.consentGiven)
+            .putBoolean(KEY_CONSENT, settings.consentGiven).putString(KEY_BASE_URL, settings.baseUrl.trim())
             .apply()
     }
 
