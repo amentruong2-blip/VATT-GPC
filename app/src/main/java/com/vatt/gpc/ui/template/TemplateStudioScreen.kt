@@ -238,7 +238,7 @@ fun TemplateStudioScreen(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text("Template: ${result.templateId}", color = VattSecondary, fontSize = 14.sp)
+                    Text(stringResource(R.string.template_result_id, result.templateId), color = VattSecondary, fontSize = 14.sp)
                     Text(
                         text = "${stringResource(R.string.template_aspect_ratio)}: ${result.aspectRatio} · ${stringResource(R.string.template_output_size)} ${result.outputWidth}x${result.outputHeight}",
                         color = VattTextPrimary,
