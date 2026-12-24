@@ -81,12 +81,12 @@ fun AutoEditScreen(
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }; var exportPreset by remember { mutableStateOf(ExportPreset.TIKTOK) }
     var isRunning by remember { mutableStateOf(false) }; var exportFailed by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
-    var status by remember { mutableStateOf(tr(AutoEditTextKey.CHOOSE_VIDEO)) }
+    var status by rememberSaveable { mutableStateOf(tr(AutoEditTextKey.CHOOSE_VIDEO)) }
     var onlineAiSuggestionText by remember { mutableStateOf("") }
     var qualityText by remember { mutableStateOf("") }
-    var resultPath by remember { mutableStateOf("") }
+    var resultPath by rememberSaveable { mutableStateOf("") }
     var galleryUri by remember { mutableStateOf<Uri?>(null) }
-    var galleryPath by remember { mutableStateOf("") }
+    var galleryPath by rememberSaveable { mutableStateOf("") }
     val asrModelManager = remember { AsrModelManager(context.applicationContext) }
     val asrDescriptor = asrLanguage.descriptor
     fun checkAsrModelInstalled(): Boolean {
