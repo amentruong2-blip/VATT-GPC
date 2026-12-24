@@ -45,11 +45,11 @@ fun OnlineAiSettingsScreen(
     val initial = remember { store.loadSettings() }
     var provider by remember { mutableStateOf(initial.provider) }
     var model by rememberSaveable { mutableStateOf(initial.model) }
-    var enabled by remember { mutableStateOf(initial.enabled) }
-    var consentGiven by remember { mutableStateOf(initial.consentGiven) }
+    var enabled by rememberSaveable { mutableStateOf(initial.enabled) }
+    var consentGiven by rememberSaveable { mutableStateOf(initial.consentGiven) }
     var apiKey by remember { mutableStateOf("") }; var baseUrl by rememberSaveable { mutableStateOf(initial.baseUrl) }
     var hasSavedKey by remember { mutableStateOf(store.hasApiKey(initial.provider)) }
-    var status by remember { mutableStateOf("") }
+    var status by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = modifier
