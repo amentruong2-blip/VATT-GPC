@@ -71,7 +71,7 @@ fun TemplateStudioScreen(
     var sceneCountText by remember { mutableStateOf("1") }
     var hasSubtitles by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<TemplateRecommendationReport?>(null) }
-    var status by remember { mutableStateOf("Chọn video để đọc metadata và phân tích mẫu dựng.") }
+    val initialStatus = stringResource(R.string.template_status_initial); val analysisComplete = stringResource(R.string.template_analysis_complete); val noWarnings = stringResource(R.string.template_no_warnings); var status by remember { mutableStateOf(initialStatus) }
     var error by remember { mutableStateOf("") }
 
     val videoPicker = rememberLauncherForActivityResult(
@@ -206,7 +206,7 @@ fun TemplateStudioScreen(
                                 hasSubtitles = hasSubtitles))}; when (result) {
                             is AiResult.Success -> {
                                 report = result.output
-                                status = "Phân tích template hoàn tất."; isAnalyzing = false
+                                status = analysisComplete; isAnalyzing = false
                             }
                             is AiResult.Failure -> {
                                 report = null
@@ -270,7 +270,7 @@ fun TemplateStudioScreen(
                         }
                     } else {
                         Text(
-                            text = "Không có cảnh báo.",
+                            text = noWarnings,
                             color = VattSuccess,
                             fontSize = 14.sp
                         )
