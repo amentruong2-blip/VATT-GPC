@@ -55,7 +55,7 @@ private object ProjectThumbnailDiskCache { private const val MAX_CACHE_BYTES = 4
     var status by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf("") }
     var renameTarget by remember { mutableStateOf<StoredProject?>(null) }
-    var renameText by remember { mutableStateOf("") }
+    var renameText by rememberSaveable { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<StoredProject?>(null) }
 
     fun reload() {
