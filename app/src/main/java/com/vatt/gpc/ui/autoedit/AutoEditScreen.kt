@@ -36,7 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.remember;import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -69,8 +69,8 @@ fun AutoEditScreen(
     val pipeline = remember { AutoEditPipeline(context.applicationContext) }
     val projectStore = remember { LocalProjectStore(context.applicationContext) }
     var currentProject by remember { mutableStateOf<VideoProject?>(null) }
-    var selectedVideo by remember { mutableStateOf<Uri?>(null) }
-    var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedVideo by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var backgroundMusicUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var backgroundMusicVolume by remember { mutableFloatStateOf(0.35f) }
     var titleDurationSeconds by remember { mutableFloatStateOf(3f) }
     var title by remember { mutableStateOf(tr(AutoEditTextKey.TITLE)) }
