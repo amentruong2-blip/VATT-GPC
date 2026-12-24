@@ -61,7 +61,7 @@ fun OnlineAiSettingsScreen(
         if (onBack != null) {
             TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
         }
-        Text("Online AI (BYOK)", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.online_ai_title), style = MaterialTheme.typography.headlineSmall)
         Text(
             "Mặc định tắt. Khi bật và đồng ý, frame/text bạn chọn có thể được " +
                 "gửi tới nhà cung cấp AI và có thể phát sinh chi phí theo API key của bạn. " +
@@ -88,7 +88,7 @@ fun OnlineAiSettingsScreen(
         OutlinedTextField(
             value = model,
             onValueChange = { model = it },
-            label = { Text("Model") },
+            label = { Text(stringResource(R.string.online_ai_model)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -96,7 +96,7 @@ fun OnlineAiSettingsScreen(
             value = apiKey,
             onValueChange = { apiKey = it },
             label = {
-                Text(if (hasSavedKey) "API key mới (để trống nếu giữ key đã lưu)" else "API key")
+                Text(if (hasSavedKey) "API key mới (để trống nếu giữ key đã lưu)" else stringResource(R.string.online_ai_api_key))
             },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
@@ -104,7 +104,7 @@ fun OnlineAiSettingsScreen(
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = consentGiven, onCheckedChange = { consentGiven = it })
-            Text("Tôi đồng ý gửi dữ liệu đã chọn tới nhà cung cấp AI khi dùng Online AI.")
+            Text(stringResource(R.string.online_ai_consent))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(
@@ -153,7 +153,7 @@ fun OnlineAiSettingsScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Xoá API key đã lưu")
+                Text(stringResource(R.string.online_ai_clear))
             }
         }
         if (status.isNotBlank()) {
