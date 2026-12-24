@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.LocalConfiguration; import androidx.compose.
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vatt.gpc.data.LocalProjectStore
+import com.vatt.gpc.R;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.data.LocalProjectStore
 import com.vatt.gpc.data.StoredProject
 import com.vatt.gpc.ui.theme.VattBackground
 import com.vatt.gpc.ui.theme.VattCard
