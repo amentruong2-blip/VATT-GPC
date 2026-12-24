@@ -63,9 +63,9 @@ fun OnlineAiSettingsScreen(
         }
         Text(stringResource(R.string.online_ai_title), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Mặc định tắt. Khi bật và đồng ý, frame/text bạn chọn có thể được " +
-                "gửi tới nhà cung cấp AI và có thể phát sinh chi phí theo API key của bạn. " +
-                "API key chỉ lưu mã hoá trên máy, không hiển thị lại."
+            stringResource(R.string.online_ai_description) +
+                "" +
+                ""
         )
         Text("Nhà cung cấp", style = MaterialTheme.typography.titleMedium)
         OnlineAiProvider.entries.forEach { item ->
@@ -142,7 +142,7 @@ fun OnlineAiSettingsScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Lưu cài đặt")
+            Text(stringResource(R.string.common_save))
         }
         if (hasSavedKey) {
             OutlinedButton(
