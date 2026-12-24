@@ -79,13 +79,13 @@ fun AutoEditScreen(
     var asrLanguage by remember { mutableStateOf(AsrLanguage.VIETNAMESE) }
     var enableMotion by rememberSaveable { mutableStateOf(true) }
     var aspectRatio by remember { mutableStateOf(EditAspectRatio.PORTRAIT_9_16) }; var exportPreset by remember { mutableStateOf(ExportPreset.TIKTOK) }
-    var isRunning by remember { mutableStateOf(false) }; var exportFailed by remember { mutableStateOf(false) }
+    var isRunning by remember { mutableStateOf(false) }; var exportFailed by rememberSaveable { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var status by rememberSaveable { mutableStateOf(tr(AutoEditTextKey.CHOOSE_VIDEO)) }
     var onlineAiSuggestionText by rememberSaveable { mutableStateOf("") }
     var qualityText by rememberSaveable { mutableStateOf("") }
     var resultPath by rememberSaveable { mutableStateOf("") }
-    var galleryUri by remember { mutableStateOf<Uri?>(null) }
+    var galleryUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var galleryPath by rememberSaveable { mutableStateOf("") }
     val asrModelManager = remember { AsrModelManager(context.applicationContext) }
     val asrDescriptor = asrLanguage.descriptor
