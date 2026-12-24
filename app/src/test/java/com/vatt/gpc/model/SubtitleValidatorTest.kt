@@ -13,12 +13,30 @@ class SubtitleValidatorTest {
     }
 
     @Test
+    fun blankSubtitleTextIsReported() {
+        val segments = listOf(
+            SubtitleSegment(startMs = 0L, endMs = 1_000L, text = "   ")
+        )
+        val issues = SubtitleValidator.validate(segments)
+
+        assertEquals(1, issues.size)
+        assertTrue(issues.first().message.contains("blank"))
+    }
+
+    @Test
     fun overlappingSegmentsAreReported() {
         val segments = listOf(
-            SubtitleSegment(startMs = 0L, endMs = 2_000L, text = "First"),
-            SubtitleSegment(startMs = 1_500L, endMs = 3_000L, text = "Second")
+            SubtitleSegment(
+                startMs = 0L,
+                endMs = 2_000L,
+                text = "First"
+            ),
+            SubtitleSegment(
+                startMs = 1_500L,
+                endMs = 3_000L,
+                text = "Second"
+            )
         )
-
         val issues = SubtitleValidator.validate(segments)
 
         assertFalse(SubtitleValidator.isValid(segments))
@@ -29,10 +47,17 @@ class SubtitleValidatorTest {
     @Test
     fun outOfOrderSegmentsAreReported() {
         val segments = listOf(
-            SubtitleSegment(startMs = 2_000L, endMs = 3_000L, text = "First"),
-            SubtitleSegment(startMs = 0L, endMs = 1_000L, text = "Second")
+            SubtitleSegment(
+                startMs = 2_000L,
+                endMs = 3_000L,
+                text = "First"
+            ),
+            SubtitleSegment(
+                startMs = 0L,
+                endMs = 1_000L,
+                text = "Second"
+            )
         )
-
         val issues = SubtitleValidator.validate(segments)
 
         assertTrue(issues.any { it.message.contains("out of order") })
@@ -41,10 +66,19 @@ class SubtitleValidatorTest {
     @Test
     fun duplicateIdsAreReported() {
         val segments = listOf(
-            SubtitleSegment(id = "same", startMs = 0L, endMs = 1_000L, text = "First"),
-            SubtitleSegment(id = "same", startMs = 1_000L, endMs = 2_000L, text = "Second")
+            SubtitleSegment(
+                id = "same",
+                startMs = 0L,
+                endMs = 1_000L,
+                text = "First"
+            ),
+            SubtitleSegment(
+                id = "same",
+                startMs = 1_000L,
+                endMs = 2_000L,
+                text = "Second"
+            )
         )
-
         val issues = SubtitleValidator.validate(segments)
 
         assertTrue(issues.any { it.message.contains("Duplicate") })
