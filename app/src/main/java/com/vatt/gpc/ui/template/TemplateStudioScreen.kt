@@ -33,7 +33,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember; import androidx.compose.runtime.rememberCoroutineScope; import kotlinx.coroutines.Dispatchers; import kotlinx.coroutines.launch; import kotlinx.coroutines.withContext
+import androidx.compose.runtime.remember;import androidx.compose.runtime.saveable.rememberSaveable; import androidx.compose.runtime.rememberCoroutineScope; import kotlinx.coroutines.Dispatchers; import kotlinx.coroutines.launch; import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,8 +71,8 @@ fun TemplateStudioScreen(
     var sceneCountText by remember { mutableStateOf("1") }
     var hasSubtitles by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<TemplateRecommendationReport?>(null) }
-    val initialStatus = stringResource(R.string.template_status_initial); val analysisComplete = stringResource(R.string.template_analysis_complete); val noWarnings = stringResource(R.string.template_no_warnings); var status by remember { mutableStateOf(initialStatus) }
-    var error by remember { mutableStateOf("") }
+    val initialStatus = stringResource(R.string.template_status_initial); val analysisComplete = stringResource(R.string.template_analysis_complete); val noWarnings = stringResource(R.string.template_no_warnings); var status by rememberSaveable { mutableStateOf(initialStatus) }
+    var error by rememberSaveable { mutableStateOf("") }
 
     val videoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
