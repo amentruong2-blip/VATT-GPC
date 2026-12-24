@@ -245,11 +245,11 @@ fun TemplateStudioScreen(
                     )
                     Text("Template: ${result.templateId}", color = VattSecondary, fontSize = 14.sp)
                     Text(
-                        text = "Khung hình: ${result.aspectRatio} · Xuất ${result.outputWidth}x${result.outputHeight}",
+                        text = "${stringResource(R.string.template_aspect_ratio)}: ${result.aspectRatio} · ${stringResource(R.string.template_output_size)} ${result.outputWidth}x${result.outputHeight}",
                         color = VattTextPrimary,
                         fontSize = 14.sp
                     )
-                    Text("Kiểu phụ đề: ${result.subtitleStyle}", color = VattTextPrimary, fontSize = 14.sp)
+                    Text("${stringResource(R.string.template_subtitle_style)}: ${result.subtitleStyle}", color = VattTextPrimary, fontSize = 14.sp)
                     Text("Chuyển cảnh: ${result.transitionStyle}", color = VattTextPrimary, fontSize = 14.sp)
                     Text("Nhạc nền: ${result.musicMood}", color = VattTextPrimary, fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(4.dp))
