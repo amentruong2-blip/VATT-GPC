@@ -79,7 +79,7 @@ fun OnlineAiSettingsScreen(
                     hasSavedKey = store.hasApiKey(item)
                     status = ""
                 },
-                label = { Text(item.displayName) }
+                label = { Text(if (item == OnlineAiProvider.OPENAI_COMPATIBLE) stringResource(R.string.online_ai_provider_openai_compatible) else item.displayName) }
             )
         }
         if (provider == OnlineAiProvider.OPENAI_COMPATIBLE) {
