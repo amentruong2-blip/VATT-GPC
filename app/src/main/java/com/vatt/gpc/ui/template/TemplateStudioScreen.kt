@@ -187,11 +187,11 @@ fun TemplateStudioScreen(
                 if (isAnalyzing) return@Button; val sceneCount = sceneCountText.toIntOrNull()
                 when {
                     selectedVideo == null || videoWidth <= 0 || videoHeight <= 0 || durationMs <= 0L -> {
-                        error = "Hãy chọn video đọc được metadata trước."
+                        error = context.getString(R.string.template_metadata_select_video)
                         report = null
                     }
                     sceneCount == null -> {
-                        error = "Số cảnh phải là số nguyên không âm."
+                        error = context.getString(R.string.template_metadata_scene_count_invalid)
                         report = null
                     }
                     else -> {
