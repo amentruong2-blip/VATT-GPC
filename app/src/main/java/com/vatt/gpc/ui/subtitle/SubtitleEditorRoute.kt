@@ -71,11 +71,11 @@ fun SubtitleEditorRoute(
             context.contentResolver.openOutputStream(uri, "wt")
                 ?.bufferedWriter(Charsets.UTF_8)
                 ?.use { it.write(state.exportSrt()) }
-                ?: throw IllegalStateException("Không ghi được file")
+                ?: throw IllegalStateException(context.getString(R.string.subtitle_route_write_failed))
             onStateChange(state.markSaved())
             status = "Đã xuất ${state.segmentCount} đoạn phụ đề."
         } catch (error: Exception) {
-            status = "Lỗi xuất SRT: ${error.message ?: error.javaClass.simpleName}"
+            status = context.getString(R.string.subtitle_route_export_error, error.message ?: error.javaClass.simpleName)
         }
     }
 
