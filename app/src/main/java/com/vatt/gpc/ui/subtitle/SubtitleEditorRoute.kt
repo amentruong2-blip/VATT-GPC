@@ -15,7 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalContext;import androidx.compose.ui.res.stringResource;import com.vatt.gpc.R
 import androidx.compose.ui.unit.dp
 import com.vatt.gpc.model.SubtitleEditorState
 import com.vatt.gpc.model.SubtitleValidator
@@ -80,7 +80,7 @@ fun SubtitleEditorRoute(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        TextButton(onClick = onBack) { Text("← Quay lại") }
+        TextButton(onClick = onBack) { Text("← " + stringResource(R.string.common_back)) }
         if (status.isNotBlank()) {
             Text(text = status, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
