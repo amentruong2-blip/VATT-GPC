@@ -154,7 +154,7 @@ fun TemplateStudioScreen(
         }
 
         Text(
-            text = stringResource(R.string.template_speech_ratio) + ": ${(speechRatio * 100).toInt()}%",
+            text = stringResource(R.string.template_speech_ratio) + ": ${(speechRatio.coerceIn(0f, 1f) * 100).toInt()}%",
             color = VattTextPrimary,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold
